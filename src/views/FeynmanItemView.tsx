@@ -2,6 +2,7 @@ import { ItemView, WorkspaceLeaf, MarkdownView } from "obsidian";
 import * as React from "react";
 import { Root, createRoot } from "react-dom/client";
 import { FeynmanApp } from "../components/FeynmanApp";
+import { setFeynmanHighlight } from "../editor/Effects";
 
 export const VIEW_TYPE_FEYNMAN = "feynman-view";
 
@@ -69,15 +70,23 @@ export class FeynmanItemView extends ItemView {
         editor.setCursor({ line, ch: 0 });
         editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch: 0 } }, true);
 
-        // 3. Highlighting (Selection-based for CM6 compatibility)
-        const lastLineContent = editor.getLine(endLine);
-        console.log(`Feynman [View]: Highlighting via selection. Range: ${line} to ${endLine}`);
+        // 3. Highlighting (Native CM6 Dispatch)
+        const anyEditor = editor as any;
+        const cm = anyEditor.cm || anyEditor.editor?.cm;
         
-        editor.setSelection(
-            { line, ch: 0 }, 
-            { line: endLine, ch: lastLineContent.length }
-        );
-        editor.focus();
+        console.log(`Feynman [Debug]: setFeynmanHighlight type: ${typeof setFeynmanHighlight}`);
+        
+        // CM6 effects are often objects with an .of() method
+        const isEffectValid = setFeynmanHighlight && (typeof setFeynmanHighlight === "function" || typeof (setFeynmanHighlight as any).of === "function");
+
+        if (cm && cm.dispatch && isEffectValid) {
+            console.log(`Feynman [View]: Dispatching native CM6 highlight for lines ${line}-${endLine}`);
+            cm.dispatch({
+                effects: (setFeynmanHighlight as any).of({ from: line, to: endLine })
+            });
+        } else {
+            console.warn("Feynman [View]: Could not dispatch highlight. CM6:", !!cm, "Effect:", !!isEffectValid);
+        }
     };
 
     render() {

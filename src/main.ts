@@ -1,10 +1,13 @@
-import { MarkdownView, Plugin, WorkspaceLeaf, TFile } from "obsidian";
+import { Plugin, TFile, WorkspaceLeaf, MarkdownView } from "obsidian";
 import { FeynmanItemView, VIEW_TYPE_FEYNMAN } from "./views/FeynmanItemView";
 import { MarkdownParser } from "./parser/MarkdownParser";
 import { UnitSelector } from "./parser/UnitSelector";
+import { feynmanHighlightField } from "./editor/HighlightExtension";
 
 export default class DeepReadFeynmanPlugin extends Plugin {
     async onload() {
+        this.registerEditorExtension(feynmanHighlightField);
+
         this.registerView(
             VIEW_TYPE_FEYNMAN,
             (leaf) => new FeynmanItemView(leaf)

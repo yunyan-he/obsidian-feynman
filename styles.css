@@ -154,18 +154,20 @@
 }
 
 /* Editor Highlighting */
-/* 强力选区染色：覆盖 CM6 所有可能的选区层 */
+/* 强制将“选区”显示为淡淡的绿色，且尽可能充满行高 */
 .cm-content ::selection,
 .cm-selectionBackground,
-.cm-selectionLayer .cm-selectionBackground,
-.cm-line.cm-activeLine ::selection {
-    background-color: rgba(40, 167, 69, 0.4) !important;
+.cm-selectionLayer .cm-selectionBackground {
+    background-color: #e6ffed !important; /* 淡淡的清新绿 */
+    opacity: 1 !important;
 }
 
-/* 确保失焦（Blurred）状态下依然可见 */
-.markdown-source-view.mod-cm6 .cm-selectionBackground {
-    background-color: rgba(40, 167, 69, 0.4) !important;
-    opacity: 1 !important;
+/* 针对 CM6 的整行背景染色尝试 */
+.feynman-active-line {
+    background-color: #e6ffed !important;
+    border-left: 4px solid #28a745 !important;
+    display: block !important;
+    width: 100% !important;
 }
 
 .feynman-active-unit {
