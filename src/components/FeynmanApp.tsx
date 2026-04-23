@@ -4,6 +4,7 @@ import { FeynmanInput } from "./FeynmanInput";
 import { AttemptHistory } from "./AttemptHistory";
 import { LevelPicker } from "./LevelPicker";
 import { StepNavigator } from "./StepNavigator";
+import { FinishScreen } from "./FinishScreen";
 import { EvalResult, AttemptRecord, Step } from "../types";
 import { HeadingNode } from "../parser/MarkdownParser";
 import { Heading, UnitSelector } from "../parser/UnitSelector";
@@ -39,7 +40,9 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
   const [showTree, setShowTree] = useState(false);
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [isFinished, setIsFinished] = useState(false);
 
+  // Dynamically calculate steps based on chosenLevel
   const steps = useMemo(() => {
     if (chosenLevel === null) return [];
     return UnitSelector.buildSequence(headings, contentMap, chosenLevel);
@@ -49,18 +52,33 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
     setChosenLevel(null);
     setAttempts([]);
     setCurrentStepIndex(0);
+    setIsFinished(false);
   }, [fileName]);
 
   useEffect(() => {
-    if (steps.length > 0 && onStepChange) {
+    if (!isFinished && steps.length > 0 && onStepChange) {
         onStepChange(steps[currentStepIndex]);
     }
-  }, [currentStepIndex, steps, onStepChange]);
+  }, [currentStepIndex, steps, onStepChange, isFinished]);
 
-  const levelStats = headings.reduce((acc, h) => {
-    acc[h.level] = (acc[h.level] || 0) + 1;
-    return acc;
-  }, {} as Record<number, number>);
+  const handleNext = () => {
+    if (currentStepIndex < steps.length - 1) {
+        setCurrentStepIndex(prev => prev + 1);
+    } else {
+        setIsFinished(true);
+    }
+  };
+
+  const handleRestart = () => {
+    setAttempts([]);
+    setCurrentStepIndex(0);
+    setIsFinished(false);
+  };
+
+  const handleReview = () => {
+    setCurrentStepIndex(0);
+    setIsFinished(false);
+  };
 
   const handleSubmit = async (answer: string): Promise<EvalResult> => {
     setLoading(true);
@@ -96,6 +114,11 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
     );
   }
 
+  const levelStats = headings.reduce((acc, h) => {
+    acc[h.level] = (acc[h.level] || 0) + 1;
+    return acc;
+  }, {} as Record<number, number>);
+
   if (chosenLevel === null && headings.length > 0) {
     return (
         <div className="feynman-container">
@@ -108,6 +131,16 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
             </div>
             <LevelPicker stats={levelStats} onConfirm={setChosenLevel} />
         </div>
+    );
+  }
+
+  if (isFinished) {
+    return (
+        <FinishScreen 
+            totalUnits={steps.filter(s => s.type === 'unit').length}
+            onRestart={handleRestart}
+            onReview={handleReview}
+        />
     );
   }
 
@@ -150,9 +183,9 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
         <StepNavigator 
             current={currentStepIndex}
             total={steps.length}
-            onNext={() => setCurrentStepIndex(prev => Math.min(steps.length - 1, prev + 1))}
+            onNext={handleNext}
             onPrev={() => setCurrentStepIndex(prev => Math.max(0, prev - 1))}
-            canNext={currentStepIndex < steps.length - 1}
+            canNext={true} // Always allow next, will trigger finish if at end
             canPrev={currentStepIndex > 0}
         />
 
