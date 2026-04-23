@@ -71,20 +71,25 @@ export class FeynmanItemView extends ItemView {
 
         // 3. Highlighting
         const anyEditor = editor as any;
+        console.log(`Feynman [View]: Highlighting lines ${line} to ${endLine}. Support addLineClass: ${!!anyEditor.addLineClass}`);
         
         // Clean up
         for (let i = 0; i < lineCount; i++) {
             if (anyEditor.removeLineClass) {
+                anyEditor.removeLineClass(i, "background", "feynman-active-unit");
                 anyEditor.removeLineClass(i, "wrap", "feynman-active-unit");
             }
         }
 
         // Apply new highlights
         if (anyEditor.addLineClass) {
+            console.log(`Feynman [View]: Applying background class to ${endLine - line + 1} lines.`);
             for (let i = line; i <= endLine; i++) {
+                anyEditor.addLineClass(i, "background", "feynman-active-unit");
                 anyEditor.addLineClass(i, "wrap", "feynman-active-unit");
             }
         } else {
+            console.warn(`Feynman [View]: addLineClass NOT supported. Falling back to selection.`);
             // Fallback: Safe Selection
             const lastLineContent = editor.getLine(endLine);
             editor.setSelection(

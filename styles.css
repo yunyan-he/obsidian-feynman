@@ -155,7 +155,13 @@
 
 /* Editor Highlighting */
 .feynman-active-unit {
-    background-color: var(--background-modifier-border-focus) !important;
-    border-left: 3px solid var(--interactive-accent);
-    transition: background-color 0.3s ease;
+    background-color: rgba(40, 167, 69, 0.15) !important;
+    border-left: 4px solid #28a745 !important;
+    display: block !important;
+    width: 100% !important;
+}
+
+/* Specific targeting for Obsidian CM6 lines */
+.cm-content .feynman-active-unit {
+    background-color: rgba(40, 167, 69, 0.15) !important;
 }
