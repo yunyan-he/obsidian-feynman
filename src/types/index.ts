@@ -19,4 +19,9 @@ export interface Step {
   id: string;
   title: string;
   type: "intro" | "unit" | "review";
+  lineIndex?: number;
+  endLine?: number;
+  content?: string;
+  isRootIntro?: boolean;
+  childTitles?: string[]; // Used for review steps to show what's being reviewed
 }

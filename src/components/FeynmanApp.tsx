@@ -1,18 +1,19 @@
 import * as React from "react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { FeynmanInput } from "./FeynmanInput";
 import { AttemptHistory } from "./AttemptHistory";
 import { LevelPicker } from "./LevelPicker";
 import { StepNavigator } from "./StepNavigator";
 import { EvalResult, AttemptRecord, Step } from "../types";
 import { HeadingNode } from "../parser/MarkdownParser";
-import { Heading } from "../parser/UnitSelector";
+import { Heading, UnitSelector } from "../parser/UnitSelector";
 
 interface FeynmanAppProps {
   fileName: string | null;
   steps: Step[];
   tree: HeadingNode[];
   headings: Heading[];
+  contentMap: Record<string, string>;
   onStepChange?: (step: Step) => void;
 }
 
@@ -32,12 +33,17 @@ const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }
     );
 };
 
-export const FeynmanApp = ({ fileName, steps, tree, headings, onStepChange }: FeynmanAppProps) => {
+export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, contentMap, onStepChange }: FeynmanAppProps) => {
   const [attempts, setAttempts] = useState<AttemptRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [showTree, setShowTree] = useState(false);
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
   const [currentStepIndex, setCurrentStepIndex] = useState(0);
+
+  const steps = useMemo(() => {
+    if (chosenLevel === null) return [];
+    return UnitSelector.buildSequence(headings, contentMap, chosenLevel);
+  }, [headings, contentMap, chosenLevel]);
 
   useEffect(() => {
     setChosenLevel(null);
@@ -151,15 +157,32 @@ export const FeynmanApp = ({ fileName, steps, tree, headings, onStepChange }: Fe
         />
 
         <div className="feynman-panel" style={{ borderLeft: "4px solid var(--interactive-accent)" }}>
-            <div style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-muted)", marginBottom: "4px" }}>
-                Active Section
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
+                <div style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-muted)" }}>
+                    {steps[currentStepIndex]?.type === "intro" ? "📝 前置介绍" : 
+                     steps[currentStepIndex]?.type === "review" ? "🔄 综合复习" : "🎯 学习单元"}
+                </div>
             </div>
-            <div style={{ fontWeight: "700", fontSize: "1rem" }}>
+            <div style={{ fontWeight: "700", fontSize: "1rem", marginBottom: "8px" }}>
                 {steps[currentStepIndex]?.title || "No Title"}
             </div>
+            
+            {steps[currentStepIndex]?.type === "review" && steps[currentStepIndex]?.childTitles && (
+                <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", borderTop: "1px solid var(--background-modifier-border)", paddingTop: "8px" }}>
+                    包含子单元：{steps[currentStepIndex].childTitles?.join("、")}
+                </div>
+            )}
         </div>
 
-        <FeynmanInput onSubmit={handleSubmit} loading={loading} />
+        <FeynmanInput 
+            onSubmit={handleSubmit} 
+            loading={loading} 
+            placeholder={
+                steps[currentStepIndex]?.type === "intro" ? "请用自己的话简单概括这段介绍..." :
+                steps[currentStepIndex]?.type === "review" ? `请综合总结「${steps[currentStepIndex]?.title}」这一章节的核心逻辑...` :
+                "在此输入您的费曼复述..."
+            }
+        />
       </div>
 
       <div className="animate-fade-in" style={{ animationDelay: "0.2s" }}>

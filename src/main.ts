@@ -37,7 +37,7 @@ export default class DeepReadFeynmanPlugin extends Plugin {
     async updateSidebarContent() {
         const activeFile = this.app.workspace.getActiveFile();
         if (!activeFile) {
-            this.syncView(null, [], [], []);
+            this.syncView(null, [], [], [], {});
             return;
         }
 
@@ -52,14 +52,14 @@ export default class DeepReadFeynmanPlugin extends Plugin {
         const steps = UnitSelector.buildSequence(headings, contentMap, 2);
         const tree = MarkdownParser.buildTree(headings);
         
-        this.syncView(activeFile.basename, steps, tree, headings);
+        this.syncView(activeFile.basename, steps, tree, headings, contentMap);
     }
 
-    syncView(fileName: string | null, steps: any[], tree: any[], headings: any[]) {
+    syncView(fileName: string | null, steps: any[], tree: any[], headings: any[], contentMap: Record<string, string>) {
         const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_FEYNMAN);
         leaves.forEach((l) => {
             if (l.view instanceof FeynmanItemView) {
-                l.view.updateState(fileName, steps, tree, headings);
+                l.view.updateState(fileName, steps, tree, headings, contentMap);
             }
         });
     }

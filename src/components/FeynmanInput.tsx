@@ -32,9 +32,10 @@ const ScoreCard = ({ label, score, threshold, active }: ScoreCardProps) => {
 interface FeynmanInputProps {
     onSubmit: (answer: string) => Promise<EvalResult>;
     loading: boolean;
+    placeholder?: string;
 }
 
-export const FeynmanInput = ({ onSubmit, loading }: FeynmanInputProps) => {
+export const FeynmanInput = ({ onSubmit, loading, placeholder }: FeynmanInputProps) => {
     const [val, setVal] = useState("");
     const [result, setResult] = useState<EvalResult | null>(null);
 
@@ -53,7 +54,7 @@ export const FeynmanInput = ({ onSubmit, loading }: FeynmanInputProps) => {
                 className="feynman-textarea"
                 value={val}
                 onChange={(e) => setVal(e.target.value)}
-                placeholder="在此输入您的费曼复述（⌘ + Enter 提交）..."
+                placeholder={placeholder || "在此输入您的费曼复述（⌘ + Enter 提交）..."}
                 disabled={loading}
                 onKeyDown={(e) => {
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSubmit();
