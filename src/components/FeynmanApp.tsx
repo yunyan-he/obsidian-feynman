@@ -1,14 +1,17 @@
 import * as React from "react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { FeynmanInput } from "./FeynmanInput";
 import { AttemptHistory } from "./AttemptHistory";
+import { LevelPicker } from "./LevelPicker";
 import { EvalResult, AttemptRecord, Step } from "../types";
 import { HeadingNode } from "../parser/MarkdownParser";
+import { Heading } from "../parser/UnitSelector";
 
 interface FeynmanAppProps {
   fileName: string | null;
   steps: Step[];
   tree: HeadingNode[];
+  headings: Heading[];
 }
 
 const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }) => {
@@ -27,17 +30,25 @@ const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }
     );
 };
 
-export const FeynmanApp = ({ fileName, steps, tree }: FeynmanAppProps) => {
+export const FeynmanApp = ({ fileName, steps, tree, headings }: FeynmanAppProps) => {
   const [attempts, setAttempts] = useState<AttemptRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [showTree, setShowTree] = useState(false);
+  const [chosenLevel, setChosenLevel] = useState<number | null>(null);
+
+  useEffect(() => {
+    setChosenLevel(null);
+    setAttempts([]);
+  }, [fileName]);
+
+  const levelStats = headings.reduce((acc, h) => {
+    acc[h.level] = (acc[h.level] || 0) + 1;
+    return acc;
+  }, {} as Record<number, number>);
 
   const handleSubmit = async (answer: string): Promise<EvalResult> => {
     setLoading(true);
-    
-    // Mock evaluation logic
     await new Promise(resolve => setTimeout(resolve, 1500));
-    
     const mockResult: EvalResult = {
         comprehensiveness: 7.5,
         depth: 6.8,
@@ -46,14 +57,12 @@ export const FeynmanApp = ({ fileName, steps, tree }: FeynmanAppProps) => {
         deductions: [],
         threshold: 6.0
     };
-
     const newAttempt: AttemptRecord = {
         id: Date.now().toString(),
         timestamp: new Date(),
         answer,
         result: mockResult
     };
-
     setAttempts(prev => [newAttempt, ...prev]);
     setLoading(false);
     return mockResult;
@@ -71,6 +80,21 @@ export const FeynmanApp = ({ fileName, steps, tree }: FeynmanAppProps) => {
     );
   }
 
+  if (chosenLevel === null && headings.length > 0) {
+    return (
+        <div className="feynman-container">
+            <div className="feynman-header animate-fade-in">
+                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+                    <span style={{ fontSize: "1.2rem" }}>🎯</span>
+                    <h2 style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--text-muted)" }}>Setup</h2>
+                </div>
+                <div style={{ fontSize: "1.1rem", fontWeight: "700", color: "var(--text-normal)" }}>{fileName}</div>
+            </div>
+            <LevelPicker stats={levelStats} onConfirm={setChosenLevel} />
+        </div>
+    );
+  }
+
   return (
     <div className="feynman-container">
       <div className="feynman-header animate-fade-in">
@@ -84,21 +108,17 @@ export const FeynmanApp = ({ fileName, steps, tree }: FeynmanAppProps) => {
             </div>
             <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
                 <button 
+                    onClick={() => setChosenLevel(null)}
+                    style={{ fontSize: "0.6rem", padding: "2px 6px", borderRadius: "4px" }}
+                >
+                    Level: H{chosenLevel}
+                </button>
+                <button 
                     onClick={() => setShowTree(!showTree)}
                     style={{ fontSize: "0.6rem", padding: "2px 6px", borderRadius: "4px" }}
                 >
                     {showTree ? "Hide Tree" : "Debug Tree"}
                 </button>
-                <div style={{ 
-                    fontSize: "0.7rem", 
-                    padding: "2px 8px", 
-                    borderRadius: "12px", 
-                    background: "var(--background-secondary)", 
-                    color: "var(--text-muted)",
-                    border: "1px solid var(--background-modifier-border)"
-                }}>
-                    {steps.length} Units Found
-                </div>
             </div>
         </div>
       </div>
