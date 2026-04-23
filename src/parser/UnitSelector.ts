@@ -5,6 +5,7 @@ export interface Heading {
   level: number;
   title: string;
   lineIndex: number;
+  endLine?: number;
 }
 
 export const UnitSelector = {

@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { FeynmanInput } from "./FeynmanInput";
 import { AttemptHistory } from "./AttemptHistory";
 import { LevelPicker } from "./LevelPicker";
+import { StepNavigator } from "./StepNavigator";
 import { EvalResult, AttemptRecord, Step } from "../types";
 import { HeadingNode } from "../parser/MarkdownParser";
 import { Heading } from "../parser/UnitSelector";
@@ -12,6 +13,7 @@ interface FeynmanAppProps {
   steps: Step[];
   tree: HeadingNode[];
   headings: Heading[];
+  onStepChange?: (step: Step) => void;
 }
 
 const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }) => {
@@ -30,16 +32,24 @@ const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }
     );
 };
 
-export const FeynmanApp = ({ fileName, steps, tree, headings }: FeynmanAppProps) => {
+export const FeynmanApp = ({ fileName, steps, tree, headings, onStepChange }: FeynmanAppProps) => {
   const [attempts, setAttempts] = useState<AttemptRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [showTree, setShowTree] = useState(false);
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
+  const [currentStepIndex, setCurrentStepIndex] = useState(0);
 
   useEffect(() => {
     setChosenLevel(null);
     setAttempts([]);
+    setCurrentStepIndex(0);
   }, [fileName]);
+
+  useEffect(() => {
+    if (steps.length > 0 && onStepChange) {
+        onStepChange(steps[currentStepIndex]);
+    }
+  }, [currentStepIndex, steps, onStepChange]);
 
   const levelStats = headings.reduce((acc, h) => {
     acc[h.level] = (acc[h.level] || 0) + 1;
@@ -130,7 +140,25 @@ export const FeynmanApp = ({ fileName, steps, tree, headings }: FeynmanAppProps)
         </div>
       )}
 
-      <div className="animate-fade-in" style={{ animationDelay: "0.1s" }}>
+      <div className="animate-fade-in" style={{ animationDelay: "0.1s", display: "flex", flexDirection: "column", gap: "1rem" }}>
+        <StepNavigator 
+            current={currentStepIndex}
+            total={steps.length}
+            onNext={() => setCurrentStepIndex(prev => Math.min(steps.length - 1, prev + 1))}
+            onPrev={() => setCurrentStepIndex(prev => Math.max(0, prev - 1))}
+            canNext={currentStepIndex < steps.length - 1}
+            canPrev={currentStepIndex > 0}
+        />
+
+        <div className="feynman-panel" style={{ borderLeft: "4px solid var(--interactive-accent)" }}>
+            <div style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-muted)", marginBottom: "4px" }}>
+                Active Section
+            </div>
+            <div style={{ fontWeight: "700", fontSize: "1rem" }}>
+                {steps[currentStepIndex]?.title || "No Title"}
+            </div>
+        </div>
+
         <FeynmanInput onSubmit={handleSubmit} loading={loading} />
       </div>
 

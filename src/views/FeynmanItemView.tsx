@@ -1,4 +1,4 @@
-import { ItemView, WorkspaceLeaf } from "obsidian";
+import { ItemView, WorkspaceLeaf, MarkdownView } from "obsidian";
 import * as React from "react";
 import { Root, createRoot } from "react-dom/client";
 import { FeynmanApp } from "../components/FeynmanApp";
@@ -40,6 +40,29 @@ export class FeynmanItemView extends ItemView {
         this.render();
     }
 
+    onStepChange = (step: any) => {
+        const leaf = this.app.workspace.getActiveViewOfType(MarkdownView);
+        if (!leaf) return;
+
+        const editor = (leaf as MarkdownView).editor;
+        const line = step.headingLine || step.lineIndex || 0;
+        const endLine = step.endLine || line;
+
+        // 1. Scroll to view
+        editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch: 0 } }, true);
+
+        // 2. Clear old highlights (simple way: remove class from all lines in range)
+        // Note: For a more robust way, we'd track the previous range.
+        for (let i = 0; i < editor.lineCount(); i++) {
+            editor.removeLineClass(i, "wrap", "feynman-active-unit");
+        }
+
+        // 3. Add new highlights
+        for (let i = line; i <= endLine; i++) {
+            editor.addLineClass(i, "wrap", "feynman-active-unit");
+        }
+    };
+
     render() {
         const container = this.containerEl.children[1];
         if (!this.root) {
@@ -53,6 +76,7 @@ export class FeynmanItemView extends ItemView {
                     steps={this.currentSteps} 
                     tree={this.currentTree}
                     headings={this.currentHeadings}
+                    onStepChange={this.onStepChange}
                 />
             </React.StrictMode>
         );

@@ -25,16 +25,17 @@ export const MarkdownParser = {
             const nextH = cache.headings[i + 1];
             
             const startLine = h.position.start.line;
-            const endLine = nextH ? nextH.position.start.line : lines.length;
+            const endLine = nextH ? nextH.position.start.line - 1 : lines.length - 1;
             
-            const sectionContent = lines.slice(startLine + 1, endLine).join('\n').trim();
+            const sectionContent = lines.slice(startLine + 1, endLine + 1).join('\n').trim();
             
             sections.push({
                 heading: {
                     id: `h-${startLine}`,
                     level: h.level,
                     title: h.heading,
-                    lineIndex: startLine
+                    lineIndex: startLine,
+                    endLine: endLine
                 },
                 content: sectionContent
             });

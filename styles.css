@@ -152,3 +152,10 @@
 .history-item:hover {
     background: var(--background-modifier-hover);
 }
+
+/* Editor Highlighting */
+.feynman-active-unit {
+    background-color: var(--background-modifier-border-focus) !important;
+    border-left: 3px solid var(--interactive-accent);
+    transition: background-color 0.3s ease;
+}
