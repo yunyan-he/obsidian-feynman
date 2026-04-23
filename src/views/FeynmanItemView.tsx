@@ -62,7 +62,8 @@ export class FeynmanItemView extends ItemView {
         let line = Math.max(0, Math.min(step.lineIndex ?? 0, lineCount - 1));
         let endLine = Math.max(0, Math.min(step.endLine ?? line, lineCount - 1));
 
-        console.log(`Feynman [View]: Navigating to line ${line}-${endLine}. Doc total lines: ${lineCount}`);
+        const lineText = editor.getLine(line);
+        console.log(`Feynman [View]: Jumping to line ${line}. Content of that line: "${lineText}"`);
 
         // 2. Navigation
         editor.setCursor({ line, ch: 0 });
