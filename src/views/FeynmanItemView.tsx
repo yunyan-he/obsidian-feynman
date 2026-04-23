@@ -69,34 +69,15 @@ export class FeynmanItemView extends ItemView {
         editor.setCursor({ line, ch: 0 });
         editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch: 0 } }, true);
 
-        // 3. Highlighting
-        const anyEditor = editor as any;
-        console.log(`Feynman [View]: Highlighting lines ${line} to ${endLine}. Support addLineClass: ${!!anyEditor.addLineClass}`);
+        // 3. Highlighting (Selection-based for CM6 compatibility)
+        const lastLineContent = editor.getLine(endLine);
+        console.log(`Feynman [View]: Highlighting via selection. Range: ${line} to ${endLine}`);
         
-        // Clean up
-        for (let i = 0; i < lineCount; i++) {
-            if (anyEditor.removeLineClass) {
-                anyEditor.removeLineClass(i, "background", "feynman-active-unit");
-                anyEditor.removeLineClass(i, "wrap", "feynman-active-unit");
-            }
-        }
-
-        // Apply new highlights
-        if (anyEditor.addLineClass) {
-            console.log(`Feynman [View]: Applying background class to ${endLine - line + 1} lines.`);
-            for (let i = line; i <= endLine; i++) {
-                anyEditor.addLineClass(i, "background", "feynman-active-unit");
-                anyEditor.addLineClass(i, "wrap", "feynman-active-unit");
-            }
-        } else {
-            console.warn(`Feynman [View]: addLineClass NOT supported. Falling back to selection.`);
-            // Fallback: Safe Selection
-            const lastLineContent = editor.getLine(endLine);
-            editor.setSelection(
-                { line, ch: 0 }, 
-                { line: endLine, ch: lastLineContent.length }
-            );
-        }
+        editor.setSelection(
+            { line, ch: 0 }, 
+            { line: endLine, ch: lastLineContent.length }
+        );
+        editor.focus();
     };
 
     render() {

@@ -154,14 +154,20 @@
 }
 
 /* Editor Highlighting */
-.feynman-active-unit {
-    background-color: rgba(40, 167, 69, 0.15) !important;
-    border-left: 4px solid #28a745 !important;
-    display: block !important;
-    width: 100% !important;
+/* 强力选区染色：覆盖 CM6 所有可能的选区层 */
+.cm-content ::selection,
+.cm-selectionBackground,
+.cm-selectionLayer .cm-selectionBackground,
+.cm-line.cm-activeLine ::selection {
+    background-color: rgba(40, 167, 69, 0.4) !important;
 }
 
-/* Specific targeting for Obsidian CM6 lines */
-.cm-content .feynman-active-unit {
-    background-color: rgba(40, 167, 69, 0.15) !important;
+/* 确保失焦（Blurred）状态下依然可见 */
+.markdown-source-view.mod-cm6 .cm-selectionBackground {
+    background-color: rgba(40, 167, 69, 0.4) !important;
+    opacity: 1 !important;
+}
+
+.feynman-active-unit {
+    border-left: 4px solid #28a745 !important;
 }
