@@ -1,0 +1,10 @@
+{
+  "id": "obsidian-deepread-feynman",
+  "name": "DeepRead Feynman",
+  "version": "1.0.0",
+  "minAppVersion": "0.15.0",
+  "description": "Integrate DeepRead Feynman learning method into Obsidian.",
+  "author": "Antigravity",
+  "authorUrl": "https://github.com/antigravity",
+  "isDesktopOnly": false
+}

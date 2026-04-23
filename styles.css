@@ -1,0 +1,22 @@
+.feynman-container {
+    height: 100%;
+    width: 100%;
+    overflow: auto;
+}
+
+.feynman-action-button {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-muted);
+}
+
+.feynman-action-button:hover {
+    color: var(--text-normal);
+}
+
+.feynman-action-button svg {
+    width: 18px;
+    height: 18px;
+}

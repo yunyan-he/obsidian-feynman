@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+main.js
+dist/
+
+# IDE and OS files
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# TypeScript
+*.tsbuildinfo
+
+# Environment variables
+.env
+.env.local
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Obsidian test vault files (if any)
+.obsidian/
