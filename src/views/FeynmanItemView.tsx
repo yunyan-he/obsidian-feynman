@@ -1,7 +1,7 @@
 import { ItemView, WorkspaceLeaf } from "obsidian";
 import * as React from "react";
 import { Root, createRoot } from "react-dom/client";
-import { FeynmanView } from "./view";
+import { FeynmanApp } from "../components/FeynmanApp";
 
 export const VIEW_TYPE_FEYNMAN = "feynman-view";
 
@@ -42,7 +42,7 @@ export class FeynmanItemView extends ItemView {
         }
         this.root.render(
             <React.StrictMode>
-                <FeynmanView fileName={this.currentFileName} />
+                <FeynmanApp fileName={this.currentFileName} />
             </React.StrictMode>
         );
     }

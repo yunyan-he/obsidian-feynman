@@ -26,3 +26,6 @@ yarn-error.log*
 
 # Obsidian test vault files (if any)
 .obsidian/
+
+old_files
+

@@ -1,5 +1,5 @@
 import { MarkdownView, Plugin, WorkspaceLeaf } from "obsidian";
-import { FeynmanItemView, VIEW_TYPE_FEYNMAN } from "./obsidian-view";
+import { FeynmanItemView, VIEW_TYPE_FEYNMAN } from "./views/FeynmanItemView";
 
 export default class DeepReadFeynmanPlugin extends Plugin {
     async onload() {
