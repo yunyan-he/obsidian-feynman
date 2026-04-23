@@ -19,6 +19,7 @@ export const UnitSelector = {
     const unitsInCurrentScope: Record<string, string[]> = {}; // parentId -> childTitles[]
 
     const triggerReview = (heading: Heading) => {
+      console.log(`Feynman [UnitSelector]: Attempting to trigger review for: ${heading.title} (Level ${heading.level})`);
       const children = unitsInCurrentScope[heading.id] || [];
       if (children.length > 0) {
         steps.push({
@@ -29,11 +30,15 @@ export const UnitSelector = {
           endLine: heading.endLine,
           childTitles: children
         });
+        console.log(`Feynman [UnitSelector]: Added Review Step for "${heading.title}" with ${children.length} units.`);
       }
       delete unitsInCurrentScope[heading.id];
     };
 
-    headings.forEach((h) => {
+    console.log(`Feynman [UnitSelector]: Starting buildSequence. Total headings: ${headings.length}, ChosenLevel: ${chosenLevel}`);
+    
+    headings.forEach((h, idx) => {
+      console.log(`Feynman [UnitSelector]: Processing heading[${idx}]: "${h.title}" (L${h.level})`);
       // 1. When moving to a higher or equal level, close out the lower levels
       while (stack.length > 0 && stack[stack.length - 1].level >= h.level) {
         const closed = stack.pop()!;

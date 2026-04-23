@@ -56,19 +56,23 @@ export class FeynmanItemView extends ItemView {
         }
 
         const editor = (leaf.view as MarkdownView).editor;
-        const line = step.lineIndex ?? 0;
-        const endLine = step.endLine ?? line;
+        const lineCount = editor.lineCount();
+        
+        // 1. Safety Bounds Check
+        let line = Math.max(0, Math.min(step.lineIndex ?? 0, lineCount - 1));
+        let endLine = Math.max(0, Math.min(step.endLine ?? line, lineCount - 1));
+
+        console.log(`Feynman [View]: Navigating to line ${line}-${endLine}. Doc total lines: ${lineCount}`);
 
         // 2. Navigation
-        // Set cursor to start and scroll only to the start line to keep it in the upper-middle
         editor.setCursor({ line, ch: 0 });
         editor.scrollIntoView({ from: { line, ch: 0 }, to: { line, ch: 0 } }, true);
 
-        // 3. Highlighting (Line Class)
+        // 3. Highlighting
         const anyEditor = editor as any;
         
-        // Clean up ALL previous highlights in this editor
-        for (let i = 0; i < editor.lineCount(); i++) {
+        // Clean up
+        for (let i = 0; i < lineCount; i++) {
             if (anyEditor.removeLineClass) {
                 anyEditor.removeLineClass(i, "wrap", "feynman-active-unit");
             }
@@ -80,8 +84,12 @@ export class FeynmanItemView extends ItemView {
                 anyEditor.addLineClass(i, "wrap", "feynman-active-unit");
             }
         } else {
-            // Fallback: Use selection if LineClass is not supported
-            editor.setSelection({ line, ch: 0 }, { line: endLine, ch: 999 });
+            // Fallback: Safe Selection
+            const lastLineContent = editor.getLine(endLine);
+            editor.setSelection(
+                { line, ch: 0 }, 
+                { line: endLine, ch: lastLineContent.length }
+            );
         }
     };
 

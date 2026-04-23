@@ -57,19 +57,28 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
 
   useEffect(() => {
     if (!isFinished && steps.length > 0 && onStepChange) {
-        onStepChange(steps[currentStepIndex]);
+        const currentStep = steps[currentStepIndex];
+        if (currentStep) {
+            console.log(`Feynman [App]: Syncing Step ${currentStepIndex + 1}/${steps.length}: ${currentStep.title} (${currentStep.type})`);
+            onStepChange(currentStep);
+        } else {
+            console.error(`Feynman [App]: Step at index ${currentStepIndex} is undefined! Total steps: ${steps.length}`);
+        }
     }
   }, [currentStepIndex, steps, onStepChange, isFinished]);
 
   const handleNext = () => {
+    console.log(`Feynman [App]: handleNext clicked. Current Index: ${currentStepIndex}, Total: ${steps.length}`);
     if (currentStepIndex < steps.length - 1) {
         setCurrentStepIndex(prev => prev + 1);
     } else {
+        console.log(`Feynman [App]: Reached end of steps. Triggering FinishScreen.`);
         setIsFinished(true);
     }
   };
 
   const handleRestart = () => {
+    console.log(`Feynman [App]: handleRestart triggered. Clearing records.`);
     setAttempts([]);
     setCurrentStepIndex(0);
     setIsFinished(false);
