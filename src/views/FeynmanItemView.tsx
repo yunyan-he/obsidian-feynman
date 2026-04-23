@@ -8,6 +8,8 @@ export const VIEW_TYPE_FEYNMAN = "feynman-view";
 export class FeynmanItemView extends ItemView {
     root: Root | null = null;
     currentFileName: string | null = null;
+    currentSteps: any[] = [];
+    currentTree: any[] = [];
 
     constructor(leaf: WorkspaceLeaf) {
         super(leaf);
@@ -29,8 +31,10 @@ export class FeynmanItemView extends ItemView {
         this.root?.unmount();
     }
 
-    updateFileName(fileName: string | null) {
+    updateState(fileName: string | null, steps: any[], tree: any[]) {
         this.currentFileName = fileName;
+        this.currentSteps = steps;
+        this.currentTree = tree;
         this.render();
     }
 
@@ -42,7 +46,11 @@ export class FeynmanItemView extends ItemView {
         }
         this.root.render(
             <React.StrictMode>
-                <FeynmanApp fileName={this.currentFileName} />
+                <FeynmanApp 
+                    fileName={this.currentFileName} 
+                    steps={this.currentSteps} 
+                    tree={this.currentTree}
+                />
             </React.StrictMode>
         );
     }

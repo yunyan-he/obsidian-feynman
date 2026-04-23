@@ -2,15 +2,35 @@ import * as React from "react";
 import { useState } from "react";
 import { FeynmanInput } from "./FeynmanInput";
 import { AttemptHistory } from "./AttemptHistory";
-import { EvalResult, AttemptRecord } from "../types";
+import { EvalResult, AttemptRecord, Step } from "../types";
+import { HeadingNode } from "../parser/MarkdownParser";
 
 interface FeynmanAppProps {
   fileName: string | null;
+  steps: Step[];
+  tree: HeadingNode[];
 }
 
-export const FeynmanApp = ({ fileName }: FeynmanAppProps) => {
+const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }) => {
+    return (
+        <div style={{ marginLeft: depth > 0 ? "15px" : "0", borderLeft: depth > 0 ? "1px solid var(--background-modifier-border)" : "none", paddingLeft: "10px" }}>
+            {nodes.map(node => (
+                <div key={node.id} style={{ marginBottom: "5px" }}>
+                    <div style={{ fontSize: "12px", color: "var(--text-normal)" }}>
+                        <span style={{ color: "var(--text-muted)", marginRight: "5px" }}>H{node.level}</span>
+                        {node.title}
+                    </div>
+                    {node.children.length > 0 && <TreeView nodes={node.children} depth={depth + 1} />}
+                </div>
+            ))}
+        </div>
+    );
+};
+
+export const FeynmanApp = ({ fileName, steps, tree }: FeynmanAppProps) => {
   const [attempts, setAttempts] = useState<AttemptRecord[]>([]);
   const [loading, setLoading] = useState(false);
+  const [showTree, setShowTree] = useState(false);
 
   const handleSubmit = async (answer: string): Promise<EvalResult> => {
     setLoading(true);
@@ -58,10 +78,37 @@ export const FeynmanApp = ({ fileName }: FeynmanAppProps) => {
             <span style={{ fontSize: "1.2rem" }}>🎯</span>
             <h2 style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--text-muted)" }}>Current Mission</h2>
         </div>
-        <div style={{ fontSize: "1.1rem", fontWeight: "700", color: "var(--text-normal)" }}>
-            {fileName}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div style={{ fontSize: "1.1rem", fontWeight: "700", color: "var(--text-normal)" }}>
+                {fileName}
+            </div>
+            <div style={{ display: "flex", gap: "5px", alignItems: "center" }}>
+                <button 
+                    onClick={() => setShowTree(!showTree)}
+                    style={{ fontSize: "0.6rem", padding: "2px 6px", borderRadius: "4px" }}
+                >
+                    {showTree ? "Hide Tree" : "Debug Tree"}
+                </button>
+                <div style={{ 
+                    fontSize: "0.7rem", 
+                    padding: "2px 8px", 
+                    borderRadius: "12px", 
+                    background: "var(--background-secondary)", 
+                    color: "var(--text-muted)",
+                    border: "1px solid var(--background-modifier-border)"
+                }}>
+                    {steps.length} Units Found
+                </div>
+            </div>
         </div>
       </div>
+
+      {showTree && (
+        <div className="feynman-panel animate-fade-in" style={{ fontSize: "0.8rem", background: "var(--background-secondary)" }}>
+            <div style={{ fontWeight: "600", marginBottom: "10px", color: "var(--text-muted)" }}>Parsed Heading Tree:</div>
+            <TreeView nodes={tree} />
+        </div>
+      )}
 
       <div className="animate-fade-in" style={{ animationDelay: "0.1s" }}>
         <FeynmanInput onSubmit={handleSubmit} loading={loading} />

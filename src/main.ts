@@ -1,5 +1,7 @@
-import { MarkdownView, Plugin, WorkspaceLeaf } from "obsidian";
+import { MarkdownView, Plugin, WorkspaceLeaf, TFile } from "obsidian";
 import { FeynmanItemView, VIEW_TYPE_FEYNMAN } from "./views/FeynmanItemView";
+import { MarkdownParser } from "./parser/MarkdownParser";
+import { UnitSelector } from "./parser/UnitSelector";
 
 export default class DeepReadFeynmanPlugin extends Plugin {
     async onload() {
@@ -22,24 +24,42 @@ export default class DeepReadFeynmanPlugin extends Plugin {
 
         // Listen for file changes to update sidebar content
         this.registerEvent(
-            this.app.workspace.on("active-leaf-change", (leaf) => {
-                this.updateSidebarContent(leaf);
+            this.app.workspace.on("active-leaf-change", () => {
+                this.updateSidebarContent();
                 this.addHeaderButtons();
             })
         );
 
         this.addHeaderButtons();
-        this.updateSidebarContent(this.app.workspace.getActiveViewOfType(MarkdownView));
+        this.updateSidebarContent();
     }
 
-    updateSidebarContent(leaf: any) {
+    async updateSidebarContent() {
         const activeFile = this.app.workspace.getActiveFile();
-        const fileName = activeFile ? activeFile.basename : null;
+        if (!activeFile) {
+            this.syncView(null, [], []);
+            return;
+        }
+
+        const sections = await MarkdownParser.parseFile(this.app, activeFile);
+        const headings = sections.map(s => s.heading);
+        const contentMap = sections.reduce((acc, s) => {
+            acc[s.heading.id] = s.content;
+            return acc;
+        }, {} as Record<string, string>);
+
+        // Default to level 2 for units for now
+        const steps = UnitSelector.buildSequence(headings, contentMap, 2);
+        const tree = MarkdownParser.buildTree(headings);
         
+        this.syncView(activeFile.basename, steps, tree);
+    }
+
+    syncView(fileName: string | null, steps: any[], tree: any[]) {
         const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_FEYNMAN);
         leaves.forEach((l) => {
             if (l.view instanceof FeynmanItemView) {
-                l.view.updateFileName(fileName);
+                l.view.updateState(fileName, steps, tree);
             }
         });
     }
