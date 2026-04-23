@@ -12,23 +12,17 @@ interface ScoreCardProps {
 const ScoreCard = ({ label, score, threshold, active }: ScoreCardProps) => {
     const passed = score >= threshold;
     return (
-        <div className={`feynman-score-card ${passed ? "pass" : "fail"}`} style={{
-            flex: 1,
-            padding: "10px",
-            borderRadius: "6px",
-            background: "var(--background-secondary)",
-            border: `1px solid ${passed ? "var(--text-success)" : "var(--text-error)"}`,
-            opacity: active ? 1 : 0.5,
-            transition: "opacity 0.3s ease"
-        }}>
-            <div style={{ fontSize: "12px", color: "var(--text-muted)", marginBottom: "4px" }}>{label}</div>
-            <div style={{ fontSize: "20px", fontWeight: "bold" }}>{score.toFixed(1)} <span style={{ fontSize: "12px", fontWeight: "normal" }}>/ 10</span></div>
-            <div style={{ height: "4px", background: "var(--background-modifier-border)", borderRadius: "2px", marginTop: "8px", overflow: "hidden" }}>
+        <div className={`feynman-score-card ${passed ? "pass" : "fail"} animate-fade-in`}>
+            <div className="feynman-score-label">{label}</div>
+            <div className="feynman-score-value">
+                {score.toFixed(1)} <small>/ 10</small>
+            </div>
+            <div style={{ height: "3px", background: "var(--background-modifier-border)", borderRadius: "2px", marginTop: "8px", overflow: "hidden" }}>
                 <div style={{ 
                     height: "100%", 
                     width: `${score * 10}%`, 
                     background: passed ? "var(--text-success)" : "var(--text-error)",
-                    transition: "width 1s ease-out"
+                    transition: "width 1.2s cubic-bezier(0.34, 1.56, 0.64, 1)"
                 }} />
             </div>
         </div>
@@ -54,52 +48,67 @@ export const FeynmanInput = ({ onSubmit, loading }: FeynmanInputProps) => {
     };
 
     return (
-        <div className="feynman-input-container" style={{ display: "flex", flexDirection: "column", gap: "15px" }}>
+        <div className="feynman-panel">
             <textarea
+                className="feynman-textarea"
                 value={val}
                 onChange={(e) => setVal(e.target.value)}
-                placeholder="在这里写下你的理解……（⌘ + Enter 提交）"
+                placeholder="在此输入您的费曼复述（⌘ + Enter 提交）..."
                 disabled={loading}
-                style={{
-                    width: "100%",
-                    minHeight: "120px",
-                    padding: "12px",
-                    borderRadius: "8px",
-                    border: "1px solid var(--background-modifier-border)",
-                    background: "var(--background-primary)",
-                    color: "var(--text-normal)",
-                    resize: "vertical"
-                }}
                 onKeyDown={(e) => {
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSubmit();
                 }}
             />
-            <button
-                onClick={handleSubmit}
-                disabled={loading || !val.trim()}
-                className="mod-cta"
-                style={{ width: "100%", padding: "10px" }}
-            >
-                {loading ? "AI 评判中..." : "提交"}
-            </button>
+            
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "12px" }}>
+                <button
+                    onClick={handleSubmit}
+                    disabled={loading || !val.trim()}
+                    className="mod-cta"
+                    style={{ 
+                        padding: "8px 24px",
+                        borderRadius: "6px",
+                        fontWeight: "600",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px"
+                    }}
+                >
+                    {loading ? (
+                        <>
+                            <span className="loading-icon"></span>
+                            评判中...
+                        </>
+                    ) : "提交理解"}
+                </button>
+            </div>
 
             {result && (
-                <div className="feynman-result-panel" style={{
-                    padding: "15px",
-                    borderRadius: "8px",
-                    background: "var(--background-secondary-alt)",
-                    border: "1px solid var(--background-modifier-border)"
-                }}>
-                    <div style={{ display: "flex", gap: "10px", marginBottom: "15px" }}>
+                <div className="feynman-result-panel animate-fade-in" style={{ marginTop: "20px", borderTop: "1px solid var(--background-modifier-border)", paddingTop: "20px" }}>
+                    <div className="feynman-score-grid">
                         <ScoreCard label="全面性" score={result.comprehensiveness} threshold={result.threshold} active={true} />
                         <ScoreCard label="深度" score={result.depth} threshold={result.threshold} active={true} />
                     </div>
-                    <p style={{ fontSize: "14px", lineHeight: "1.5" }}>{result.feedback}</p>
+                    
+                    <div style={{ 
+                        padding: "1rem", 
+                        borderRadius: "8px", 
+                        background: "var(--background-primary)",
+                        border: "1px solid var(--background-modifier-border)",
+                        fontSize: "0.9rem",
+                        lineHeight: "1.6"
+                    }}>
+                        <div style={{ fontWeight: "600", marginBottom: "8px", color: result.passed ? "var(--text-success)" : "var(--text-accent)" }}>
+                            {result.passed ? "✨ 表现出色！" : "💡 仍有提升空间"}
+                        </div>
+                        {result.feedback}
+                    </div>
+
                     {result.deductions.length > 0 && (
-                        <div style={{ marginTop: "10px" }}>
-                            <div style={{ fontSize: "12px", fontWeight: "bold", color: "var(--text-error)", marginBottom: "5px" }}>待改进：</div>
-                            <ul style={{ fontSize: "13px", paddingLeft: "20px" }}>
-                                {result.deductions.map((d, i) => <li key={i}>{d}</li>)}
+                        <div style={{ marginTop: "15px", padding: "0 5px" }}>
+                            <div style={{ fontSize: "0.8rem", fontWeight: "700", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "8px" }}>改进建议</div>
+                            <ul style={{ fontSize: "0.85rem", paddingLeft: "1.2rem", margin: 0, color: "var(--text-normal)" }}>
+                                {result.deductions.map((d, i) => <li key={i} style={{ marginBottom: "4px" }}>{d}</li>)}
                             </ul>
                         </div>
                     )}
