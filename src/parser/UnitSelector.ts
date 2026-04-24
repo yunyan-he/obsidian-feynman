@@ -16,21 +16,22 @@ export const UnitSelector = {
   ): Step[] {
     const steps: Step[] = [];
     const stack: Heading[] = [];
-    const unitsInCurrentScope: Record<string, string[]> = {}; // parentId -> childTitles[]
+    const unitsInCurrentScope: Record<string, { titles: string[], ids: string[] }> = {};
 
     const triggerReview = (heading: Heading) => {
       console.log(`Feynman [UnitSelector]: Attempting to trigger review for: ${heading.title} (Level ${heading.level})`);
-      const children = unitsInCurrentScope[heading.id] || [];
-      if (children.length > 0) {
+      const group = unitsInCurrentScope[heading.id];
+      if (group && group.titles.length > 0) {
         steps.push({
           type: "review",
           id: `review-${heading.id}`,
           title: heading.title,
           lineIndex: heading.lineIndex,
           endLine: heading.endLine,
-          childTitles: children
+          childTitles: group.titles,
+          childIds: group.ids
         });
-        console.log(`Feynman [UnitSelector]: Added Review Step for "${heading.title}" with ${children.length} units.`);
+        console.log(`Feynman [UnitSelector]: Added Review Step for "${heading.title}" with ${group.titles.length} units.`);
       }
       delete unitsInCurrentScope[heading.id];
     };
@@ -70,8 +71,11 @@ export const UnitSelector = {
         
         // Register this unit to all its current ancestors
         stack.forEach(parent => {
-          if (!unitsInCurrentScope[parent.id]) unitsInCurrentScope[parent.id] = [];
-          unitsInCurrentScope[parent.id].push(h.title);
+          if (!unitsInCurrentScope[parent.id]) {
+            unitsInCurrentScope[parent.id] = { titles: [], ids: [] };
+          }
+          unitsInCurrentScope[parent.id].titles.push(h.title);
+          unitsInCurrentScope[parent.id].ids.push(h.id);
         });
       }
 

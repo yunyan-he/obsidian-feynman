@@ -10,6 +10,7 @@ export interface EvalResult {
 
 export interface AttemptRecord {
   id: string;
+  stepId: string;
   timestamp: Date;
   answer: string;
   result: EvalResult;
@@ -23,5 +24,6 @@ export interface Step {
   endLine?: number;
   content?: string;
   isRootIntro?: boolean;
-  childTitles?: string[]; // Used for review steps to show what's being reviewed
+  childTitles?: string[]; // Human readable titles for UI
+  childIds?: string[];    // IDs for programmatic lookup of key points
 }

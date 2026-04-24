@@ -9,6 +9,7 @@ export interface ProjectState {
     currentStepIndex: number;
     chosenLevel: number | null;
     attempts: AttemptRecord[];
+    unitKeyPoints: Record<string, string[]>; // stepId -> keyPoints[]
     lastUpdated: number;
 }
 

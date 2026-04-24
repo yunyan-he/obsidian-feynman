@@ -50,6 +50,7 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
   }, [initialState]);
 
   const [attempts, setAttempts] = useState<AttemptRecord[]>(processedInitialAttempts);
+  const [unitKeyPoints, setUnitKeyPoints] = useState<Record<string, string[]>>(initialState?.unitKeyPoints || {});
   const [loading, setLoading] = useState(false);
   const [showTree, setShowTree] = useState(false);
   const [chosenLevel, setChosenLevel] = useState<number | null>(initialState?.chosenLevel ?? null);
@@ -76,10 +77,11 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
             attempts,
             chosenLevel,
             currentStepIndex,
+            unitKeyPoints,
             lastUpdated: Date.now()
         });
     }
-  }, [attempts, chosenLevel, currentStepIndex, onSaveState]);
+  }, [attempts, chosenLevel, currentStepIndex, unitKeyPoints, onSaveState]);
 
   useEffect(() => {
     if (!isFinished && steps.length > 0 && onStepChange) {
@@ -102,6 +104,7 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
     setAttempts([]);
     setCurrentStepIndex(0);
     setIsFinished(false);
+    setUnitKeyPoints({});
   };
 
   const handleReview = () => {
@@ -113,22 +116,45 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
     setLoading(true);
     const currentStep = steps[currentStepIndex];
     
+    // Aggregate key points for review if applicable
+    let aggregatedKeyPoints: string[] = [];
+    if (currentStep.type === "review" && currentStep.childIds) {
+        currentStep.childIds.forEach(cid => {
+            const points = unitKeyPoints[cid];
+            if (points) aggregatedKeyPoints.push(...points);
+        });
+        // Remove duplicates
+        aggregatedKeyPoints = Array.from(new Set(aggregatedKeyPoints));
+    }
+
     try {
         const result = await LLMClient.evaluate(
             settings,
             currentStep.title,
             currentStep.content || "",
             answer,
-            currentStep.type === "review"
+            currentStep.type === "review",
+            aggregatedKeyPoints.length > 0 ? aggregatedKeyPoints : undefined
         );
 
         const newAttempt: AttemptRecord = {
             id: Date.now().toString(),
+            stepId: currentStep.id,
             timestamp: new Date(),
             answer,
             result
         };
+
         setAttempts(prev => [newAttempt, ...prev]);
+
+        // If successful and returned key points, save them for this unit
+        if (result.passed && result.key_points && result.key_points.length > 0) {
+            setUnitKeyPoints(prev => ({
+                ...prev,
+                [currentStep.id]: result.key_points!
+            }));
+        }
+
         setLoading(false);
         return result;
     } catch (error) {

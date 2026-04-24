@@ -32,15 +32,17 @@ export class LLMClient {
         title: string,
         content: string,
         answer: string,
-        isReview: boolean = false
+        isReview: boolean = false,
+        keyPoints?: string[]
     ): Promise<EvalResult> {
         if (!settings.apiKey) {
             throw new Error("API Key is not configured. Please check plugin settings.");
         }
 
-        const { system, user } = this.buildMessages(title, content, answer, isReview);
+        const { system, user } = this.buildMessages(title, content, answer, isReview, keyPoints);
         const isGoogleNative = settings.baseUrl.includes("googleapis.com") && !settings.baseUrl.includes("openai");
 
+        // ... existing request logic ...
         let requestParam: RequestUrlParam;
 
         if (isGoogleNative) {
@@ -76,6 +78,7 @@ export class LLMClient {
                     messages: [
                         { role: "system", content: system },
                         { role: "user", content: user },
+                        // Hint for OpenAI models to be concise and follow JSON schema
                     ],
                     response_format: { type: "json_object" }
                 })
@@ -97,7 +100,6 @@ export class LLMClient {
                 throw new Error("Empty response from LLM API");
             }
 
-            // Remove potential markdown blocks
             const cleanText = rawText.replace(/```(?:json)?|```/g, "").trim();
             const result = JSON.parse(cleanText);
 
@@ -116,25 +118,29 @@ export class LLMClient {
             };
         } catch (error) {
             console.error("Feynman LLM Error:", error);
-            throw new Error(`LLM API Error: ${error.message || "Unknown error"}`);
+            throw new Error(`LLM API Error: ${error instanceof Error ? error.message : String(error)}`);
         }
     }
 
-    private static buildMessages(title: string, content: string, answer: string, isReview: boolean) {
+    private static buildMessages(title: string, content: string, answer: string, isReview: boolean, keyPoints?: string[]) {
         let system: string;
         let user: string;
 
         if (isReview) {
             system = "You are a strict Feynman technique evaluator for a synthesis review. " +
-                     "The user summarizes a parent section covering multiple sub-topics. " +
-                     "Assess whether they connect ideas across sub-topics and capture the big picture.\n" +
+                     "The user is summarizing a chapter based on key knowledge points from sub-sections. " +
+                     "Assess whether they effectively synthesize these points and capture the big picture.\n" +
                      SCORING_INSTRUCTIONS;
             
-            user = `Parent topic: "${title}"\n${content ? `Sub-topics included:\n${content}\n\n` : ""}User summary: "${answer}"`;
+            const context = keyPoints && keyPoints.length > 0 
+                ? `Key Knowledge Points for review:\n- ${keyPoints.join("\n- ")}`
+                : `Reference content:\n${content.slice(0, 2000)}`;
+
+            user = `Parent topic: "${title}"\n\n${context}\n\nUser summary: "${answer}"`;
         } else {
             system = "You are a strict Feynman technique evaluator. " +
-                     "Compare the user's explanation against the reference content below. " +
-                     "Assess accuracy, completeness, and depth of understanding.\n" +
+                     "Compare the user's explanation against the reference content. " +
+                     "Assess accuracy, completeness, and depth. Focus on whether the user explained the key concepts accurately.\n" +
                      SCORING_INSTRUCTIONS;
             
             const snippet = content ? content.slice(0, 2000) : "(no reference content provided)";
