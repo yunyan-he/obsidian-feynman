@@ -29,9 +29,11 @@ const DEFAULT_SETTINGS: DeepReadFeynmanSettings = {
 
 export default class DeepReadFeynmanPlugin extends Plugin {
     settings: DeepReadFeynmanSettings;
+    isLoaded: boolean = false;
 
     async onload() {
         await this.loadSettings();
+        this.isLoaded = true;
 
         this.registerEditorExtension(feynmanHighlightField);
 
@@ -68,9 +70,11 @@ export default class DeepReadFeynmanPlugin extends Plugin {
 
     async loadSettings() {
         this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+        if (!this.settings.projects) this.settings.projects = {};
     }
 
     async saveSettings() {
+        if (!this.isLoaded) return;
         await this.saveData(this.settings);
         // Notify views that settings changed
         const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_FEYNMAN);

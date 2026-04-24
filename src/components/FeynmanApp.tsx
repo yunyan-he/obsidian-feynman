@@ -72,16 +72,23 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
         return;
     }
 
-    if (onSaveState) {
-        onSaveState({
-            attempts,
-            chosenLevel,
-            currentStepIndex,
-            unitKeyPoints,
-            lastUpdated: Date.now()
-        });
-    }
-  }, [attempts, chosenLevel, currentStepIndex, unitKeyPoints, onSaveState]);
+    // Only save if a level has been chosen - this prevents overwriting with empty defaults
+    if (chosenLevel === null) return;
+
+    const timer = setTimeout(() => {
+        if (onSaveState) {
+            onSaveState({
+                attempts,
+                chosenLevel,
+                currentStepIndex,
+                unitKeyPoints,
+                lastUpdated: Date.now()
+            });
+        }
+    }, 500); // Debounce saves
+
+    return () => clearTimeout(timer);
+  }, [attempts, chosenLevel, currentStepIndex, unitKeyPoints]); // Removed onSaveState from deps
 
   useEffect(() => {
     if (!isFinished && steps.length > 0 && onStepChange) {
