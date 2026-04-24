@@ -330,7 +330,10 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
       </div>
 
       <div className="animate-fade-in" style={{ animationDelay: "0.2s" }}>
-        <AttemptHistory attempts={attempts} onDelete={handleDeleteAttempt} />
+        <AttemptHistory 
+            attempts={attempts.filter(a => a.stepId === steps[currentStepIndex]?.id)} 
+            onDelete={handleDeleteAttempt} 
+        />
       </div>
     </div>
   );
