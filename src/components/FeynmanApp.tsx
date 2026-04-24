@@ -121,8 +121,9 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
 
   const handleSkip = () => {
     const currentStep = steps[currentStepIndex];
-    if (!currentStep) return;
+    if (!currentStep || loading) return;
 
+    setLoading(true);
     const skipResult: EvalResult = {
         comprehensiveness: 10,
         depth: 10,
@@ -142,6 +143,11 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
 
     setAttempts(prev => [newAttempt, ...prev]);
     handleNext();
+    setLoading(false);
+  };
+
+  const handleDeleteAttempt = (id: string) => {
+    setAttempts(prev => prev.filter(a => a.id !== id));
   };
 
   const handleSubmit = async (answer: string): Promise<EvalResult> => {
@@ -324,7 +330,7 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
       </div>
 
       <div className="animate-fade-in" style={{ animationDelay: "0.2s" }}>
-        <AttemptHistory attempts={attempts} />
+        <AttemptHistory attempts={attempts} onDelete={handleDeleteAttempt} />
       </div>
     </div>
   );

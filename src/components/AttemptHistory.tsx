@@ -4,12 +4,13 @@ import { AttemptRecord } from "../types";
 
 interface AttemptHistoryProps {
     attempts: AttemptRecord[];
+    onDelete?: (id: string) => void;
 }
 
-const HistoryItem = ({ attempt }: { attempt: AttemptRecord }) => {
+const HistoryItem = ({ attempt, onDelete }: { attempt: AttemptRecord, onDelete?: (id: string) => void }) => {
     const [expanded, setExpanded] = useState(false);
-
     const [copied, setCopied] = useState(false);
+    const [isConfirming, setIsConfirming] = useState(false);
 
     const timestamp = (() => {
         const d = typeof attempt.timestamp === "string" ? new Date(attempt.timestamp) : attempt.timestamp;
@@ -23,6 +24,12 @@ const HistoryItem = ({ attempt }: { attempt: AttemptRecord }) => {
         navigator.clipboard.writeText(attempt.answer);
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
+    };
+
+    const handleDelete = (e: React.MouseEvent) => {
+        e.stopPropagation();
+        if (onDelete) onDelete(attempt.id);
+        setIsConfirming(false);
     };
 
     return (
@@ -44,6 +51,38 @@ const HistoryItem = ({ attempt }: { attempt: AttemptRecord }) => {
                     </span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    {isConfirming ? (
+                        <div style={{ display: "flex", gap: "4px" }}>
+                            <button 
+                                onClick={handleDelete}
+                                style={{ fontSize: "10px", padding: "2px 6px", color: "white", background: "var(--text-error)", borderRadius: "4px", border: "none" }}
+                            >
+                                确认删除
+                            </button>
+                            <button 
+                                onClick={(e) => { e.stopPropagation(); setIsConfirming(false); }}
+                                style={{ fontSize: "10px", padding: "2px 6px", color: "var(--text-muted)", background: "var(--background-secondary)", borderRadius: "4px", border: "none" }}
+                            >
+                                取消
+                            </button>
+                        </div>
+                    ) : (
+                        <span 
+                            onClick={(e) => { e.stopPropagation(); setIsConfirming(true); }}
+                            style={{ 
+                                display: "flex", 
+                                alignItems: "center", 
+                                color: "var(--text-faint)",
+                                padding: "4px",
+                                borderRadius: "4px",
+                                transition: "color 0.2s"
+                            }}
+                            className="history-delete-btn"
+                        >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg>
+                        </span>
+                    )}
+                    
                     <span 
                         onClick={handleCopy}
                         style={{ 
@@ -60,7 +99,7 @@ const HistoryItem = ({ attempt }: { attempt: AttemptRecord }) => {
                         {copied ? "已复制" : (
                             <>
                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                                复制回答
+                                复制
                             </>
                         )}
                     </span>
@@ -126,7 +165,7 @@ const HistoryItem = ({ attempt }: { attempt: AttemptRecord }) => {
     );
 };
 
-export const AttemptHistory = ({ attempts }: AttemptHistoryProps) => {
+export const AttemptHistory = ({ attempts, onDelete }: AttemptHistoryProps) => {
     if (attempts.length === 0) return null;
 
     return (
@@ -140,7 +179,7 @@ export const AttemptHistory = ({ attempts }: AttemptHistoryProps) => {
             
             <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>
                 {attempts.map((attempt) => (
-                    <HistoryItem key={attempt.id} attempt={attempt} />
+                    <HistoryItem key={attempt.id} attempt={attempt} onDelete={onDelete} />
                 ))}
             </div>
         </div>
