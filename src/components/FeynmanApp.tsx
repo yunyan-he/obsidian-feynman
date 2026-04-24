@@ -119,7 +119,33 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
     setIsFinished(false);
   };
 
+  const handleSkip = () => {
+    const currentStep = steps[currentStepIndex];
+    if (!currentStep) return;
+
+    const skipResult: EvalResult = {
+        comprehensiveness: 10,
+        depth: 10,
+        passed: true,
+        feedback: "用户已标记为已知晓该背景信息。",
+        deductions: [],
+        threshold: LLMClient.THRESHOLD
+    };
+
+    const newAttempt: AttemptRecord = {
+        id: Date.now().toString(),
+        stepId: currentStep.id,
+        timestamp: new Date(),
+        answer: "(跳过：已知晓)",
+        result: skipResult
+    };
+
+    setAttempts(prev => [newAttempt, ...prev]);
+    handleNext();
+  };
+
   const handleSubmit = async (answer: string): Promise<EvalResult> => {
+// ...
     setLoading(true);
     const currentStep = steps[currentStepIndex];
     
@@ -287,6 +313,7 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
 
         <FeynmanInput 
             onSubmit={handleSubmit} 
+            onSkip={(steps[currentStepIndex]?.type === "intro" && (steps[currentStepIndex]?.content?.length || 0) < 200) ? handleSkip : undefined}
             loading={loading} 
             placeholder={
                 steps[currentStepIndex]?.type === "intro" ? "请用自己的话简单概括这段介绍..." :

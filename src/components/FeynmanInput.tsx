@@ -31,11 +31,12 @@ const ScoreCard = ({ label, score, threshold, active }: ScoreCardProps) => {
 
 interface FeynmanInputProps {
     onSubmit: (answer: string) => Promise<EvalResult>;
+    onSkip?: () => void;
     loading: boolean;
     placeholder?: string;
 }
 
-export const FeynmanInput = ({ onSubmit, loading, placeholder }: FeynmanInputProps) => {
+export const FeynmanInput = ({ onSubmit, onSkip, loading, placeholder }: FeynmanInputProps) => {
     const [val, setVal] = useState("");
     const [result, setResult] = useState<EvalResult | null>(null);
 
@@ -61,7 +62,23 @@ export const FeynmanInput = ({ onSubmit, loading, placeholder }: FeynmanInputPro
                 }}
             />
             
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "12px" }}>
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "12px", gap: "10px" }}>
+                {onSkip && (
+                    <button
+                        onClick={onSkip}
+                        disabled={loading}
+                        style={{ 
+                            padding: "8px 16px",
+                            borderRadius: "6px",
+                            fontSize: "0.85rem",
+                            color: "var(--text-muted)",
+                            background: "transparent",
+                            border: "1px solid var(--background-modifier-border)"
+                        }}
+                    >
+                        我已经了解 (跳过)
+                    </button>
+                )}
                 <button
                     onClick={handleSubmit}
                     disabled={loading || !val.trim()}
