@@ -33,7 +33,12 @@ export const AttemptHistory = ({ attempts }: AttemptHistoryProps) => {
                                 </span>
                             </div>
                             <span style={{ fontSize: "0.7rem", color: "var(--text-faint)" }}>
-                                {attempt.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                {(() => {
+                                    const d = typeof attempt.timestamp === "string" ? new Date(attempt.timestamp) : attempt.timestamp;
+                                    return d instanceof Date && !isNaN(d.getTime()) 
+                                        ? d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                                        : "N/A";
+                                })()}
                             </span>
                         </div>
                         

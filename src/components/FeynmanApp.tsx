@@ -1,5 +1,5 @@
 import * as React from "react";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { FeynmanInput } from "./FeynmanInput";
 import { AttemptHistory } from "./AttemptHistory";
 import { LevelPicker } from "./LevelPicker";
@@ -9,6 +9,7 @@ import { EvalResult, AttemptRecord, Step } from "../types";
 import { HeadingNode } from "../parser/MarkdownParser";
 import { Heading, UnitSelector } from "../parser/UnitSelector";
 import { LLMClient, LLMSettings } from "../api/LLMClient";
+import { ProjectState } from "../main";
 
 interface FeynmanAppProps {
   fileName: string | null;
@@ -18,6 +19,8 @@ interface FeynmanAppProps {
   contentMap: Record<string, string>;
   onStepChange?: (step: Step) => void;
   settings: LLMSettings;
+  initialState?: ProjectState | null;
+  onSaveState?: (state: ProjectState) => void;
 }
 
 const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }) => {
@@ -36,13 +39,24 @@ const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }
     );
 };
 
-export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, contentMap, onStepChange, settings }: FeynmanAppProps) => {
-  const [attempts, setAttempts] = useState<AttemptRecord[]>([]);
+export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, contentMap, onStepChange, settings, initialState, onSaveState }: FeynmanAppProps) => {
+  // Convert string timestamps back to Date objects if needed
+  const processedInitialAttempts = useMemo(() => {
+    if (!initialState?.attempts) return [];
+    return initialState.attempts.map(a => ({
+        ...a,
+        timestamp: typeof a.timestamp === "string" ? new Date(a.timestamp) : a.timestamp
+    }));
+  }, [initialState]);
+
+  const [attempts, setAttempts] = useState<AttemptRecord[]>(processedInitialAttempts);
   const [loading, setLoading] = useState(false);
   const [showTree, setShowTree] = useState(false);
-  const [chosenLevel, setChosenLevel] = useState<number | null>(null);
-  const [currentStepIndex, setCurrentStepIndex] = useState(0);
+  const [chosenLevel, setChosenLevel] = useState<number | null>(initialState?.chosenLevel ?? null);
+  const [currentStepIndex, setCurrentStepIndex] = useState(initialState?.currentStepIndex || 0);
   const [isFinished, setIsFinished] = useState(false);
+
+  const isInitialMount = React.useRef(true);
 
   // Dynamically calculate steps based on chosenLevel
   const steps = useMemo(() => {
@@ -50,37 +64,41 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
     return UnitSelector.buildSequence(headings, contentMap, chosenLevel);
   }, [headings, contentMap, chosenLevel]);
 
+  // Persist state whenever it changes
   useEffect(() => {
-    setChosenLevel(null);
-    setAttempts([]);
-    setCurrentStepIndex(0);
-    setIsFinished(false);
-  }, [fileName]);
+    if (isInitialMount.current) {
+        isInitialMount.current = false;
+        return;
+    }
+
+    if (onSaveState) {
+        onSaveState({
+            attempts,
+            chosenLevel,
+            currentStepIndex,
+            lastUpdated: Date.now()
+        });
+    }
+  }, [attempts, chosenLevel, currentStepIndex, onSaveState]);
 
   useEffect(() => {
     if (!isFinished && steps.length > 0 && onStepChange) {
         const currentStep = steps[currentStepIndex];
         if (currentStep) {
-            console.log(`Feynman [App]: Syncing Step ${currentStepIndex + 1}/${steps.length}: ${currentStep.title} (${currentStep.type})`);
             onStepChange(currentStep);
-        } else {
-            console.error(`Feynman [App]: Step at index ${currentStepIndex} is undefined! Total steps: ${steps.length}`);
         }
     }
   }, [currentStepIndex, steps, onStepChange, isFinished]);
 
   const handleNext = () => {
-    console.log(`Feynman [App]: handleNext clicked. Current Index: ${currentStepIndex}, Total: ${steps.length}`);
     if (currentStepIndex < steps.length - 1) {
         setCurrentStepIndex(prev => prev + 1);
     } else {
-        console.log(`Feynman [App]: Reached end of steps. Triggering FinishScreen.`);
         setIsFinished(true);
     }
   };
 
   const handleRestart = () => {
-    console.log(`Feynman [App]: handleRestart triggered. Clearing records.`);
     setAttempts([]);
     setCurrentStepIndex(0);
     setIsFinished(false);
@@ -93,7 +111,6 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
 
   const handleSubmit = async (answer: string): Promise<EvalResult> => {
     setLoading(true);
-    
     const currentStep = steps[currentStepIndex];
     
     try {
@@ -116,11 +133,12 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
         return result;
     } catch (error) {
         console.error("Feynman Submit Error:", error);
+        const errorMessage = error instanceof Error ? error.message : String(error);
         const errorResult: EvalResult = {
             comprehensiveness: 0,
             depth: 0,
             passed: false,
-            feedback: `❌ Error: ${error.message}`,
+            feedback: `❌ Error: ${errorMessage}`,
             deductions: [],
             threshold: LLMClient.THRESHOLD
         };
@@ -251,3 +269,4 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
     </div>
   );
 };
+

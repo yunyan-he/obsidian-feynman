@@ -3,17 +3,27 @@ import { FeynmanItemView, VIEW_TYPE_FEYNMAN } from "./views/FeynmanItemView";
 import { MarkdownParser } from "./parser/MarkdownParser";
 import { UnitSelector } from "./parser/UnitSelector";
 import { feynmanHighlightField } from "./editor/HighlightExtension";
+import { AttemptRecord } from "./types";
 
-interface DeepReadFeynmanSettings {
+export interface ProjectState {
+    currentStepIndex: number;
+    chosenLevel: number | null;
+    attempts: AttemptRecord[];
+    lastUpdated: number;
+}
+
+export interface DeepReadFeynmanSettings {
     apiKey: string;
     baseUrl: string;
     model: string;
+    projects: Record<string, ProjectState>;
 }
 
 const DEFAULT_SETTINGS: DeepReadFeynmanSettings = {
     apiKey: "",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
-    model: "gemini-2.0-flash"
+    model: "gemini-2.0-flash",
+    projects: {}
 };
 
 export default class DeepReadFeynmanPlugin extends Plugin {
@@ -26,7 +36,7 @@ export default class DeepReadFeynmanPlugin extends Plugin {
 
         this.registerView(
             VIEW_TYPE_FEYNMAN,
-            (leaf) => new FeynmanItemView(leaf, this.settings)
+            (leaf) => new FeynmanItemView(leaf, this)
         );
 
         // Add ribbon icon (left sidebar)
@@ -65,10 +75,14 @@ export default class DeepReadFeynmanPlugin extends Plugin {
         const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_FEYNMAN);
         leaves.forEach((l) => {
             if (l.view instanceof FeynmanItemView) {
-                l.view.settings = this.settings;
                 l.view.render();
             }
         });
+    }
+
+    async saveProjectState(path: string, state: ProjectState) {
+        this.settings.projects[path] = state;
+        await this.saveSettings();
     }
 
     async updateSidebarContent() {
@@ -89,14 +103,14 @@ export default class DeepReadFeynmanPlugin extends Plugin {
         const steps = UnitSelector.buildSequence(headings, contentMap, 2);
         const tree = MarkdownParser.buildTree(headings);
         
-        this.syncView(activeFile.basename, steps, tree, headings, contentMap);
+        this.syncView(activeFile.path, steps, tree, headings, contentMap);
     }
 
-    syncView(fileName: string | null, steps: any[], tree: any[], headings: any[], contentMap: Record<string, string>) {
+    syncView(filePath: string | null, steps: any[], tree: any[], headings: any[], contentMap: Record<string, string>) {
         const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_FEYNMAN);
         leaves.forEach((l) => {
             if (l.view instanceof FeynmanItemView) {
-                l.view.updateState(fileName, steps, tree, headings, contentMap);
+                l.view.updateState(filePath, steps, tree, headings, contentMap);
             }
         });
     }
@@ -204,6 +218,23 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
                         await this.plugin.saveSettings();
                     })
             );
+            
+        new Setting(containerEl)
+            .setName("Clear History")
+            .setDesc("Delete all saved learning progress for all notes")
+            .addButton((btn) =>
+                btn
+                    .setButtonText("Clear All Data")
+                    .setWarning()
+                    .onClick(async () => {
+                        if (confirm("Are you sure you want to clear all learning history? This cannot be undone.")) {
+                            this.plugin.settings.projects = {};
+                            await this.plugin.saveSettings();
+                            alert("All data cleared.");
+                        }
+                    })
+            );
     }
 }
+
 
