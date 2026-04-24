@@ -8,14 +8,16 @@ export const VIEW_TYPE_FEYNMAN = "feynman-view";
 
 export class FeynmanItemView extends ItemView {
     root: Root | null = null;
+    settings: any;
     currentFileName: string | null = null;
     currentSteps: any[] = [];
     currentTree: any[] = [];
     currentHeadings: any[] = [];
     currentContentMap: Record<string, string> = {};
 
-    constructor(leaf: WorkspaceLeaf) {
+    constructor(leaf: WorkspaceLeaf, settings: any) {
         super(leaf);
+        this.settings = settings;
     }
 
     getViewType() {
@@ -104,6 +106,7 @@ export class FeynmanItemView extends ItemView {
                     headings={this.currentHeadings}
                     contentMap={this.currentContentMap}
                     onStepChange={this.onStepChange}
+                    settings={this.settings}
                 />
             </React.StrictMode>
         );

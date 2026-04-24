@@ -8,6 +8,7 @@ import { FinishScreen } from "./FinishScreen";
 import { EvalResult, AttemptRecord, Step } from "../types";
 import { HeadingNode } from "../parser/MarkdownParser";
 import { Heading, UnitSelector } from "../parser/UnitSelector";
+import { LLMClient, LLMSettings } from "../api/LLMClient";
 
 interface FeynmanAppProps {
   fileName: string | null;
@@ -16,6 +17,7 @@ interface FeynmanAppProps {
   headings: Heading[];
   contentMap: Record<string, string>;
   onStepChange?: (step: Step) => void;
+  settings: LLMSettings;
 }
 
 const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }) => {
@@ -34,7 +36,7 @@ const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }
     );
 };
 
-export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, contentMap, onStepChange }: FeynmanAppProps) => {
+export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, contentMap, onStepChange, settings }: FeynmanAppProps) => {
   const [attempts, setAttempts] = useState<AttemptRecord[]>([]);
   const [loading, setLoading] = useState(false);
   const [showTree, setShowTree] = useState(false);
@@ -91,24 +93,40 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
 
   const handleSubmit = async (answer: string): Promise<EvalResult> => {
     setLoading(true);
-    await new Promise(resolve => setTimeout(resolve, 1500));
-    const mockResult: EvalResult = {
-        comprehensiveness: 7.5,
-        depth: 6.8,
-        passed: true,
-        feedback: "这是一个非常好的理解！你准确地抓住了核心概念。",
-        deductions: [],
-        threshold: 6.0
-    };
-    const newAttempt: AttemptRecord = {
-        id: Date.now().toString(),
-        timestamp: new Date(),
-        answer,
-        result: mockResult
-    };
-    setAttempts(prev => [newAttempt, ...prev]);
-    setLoading(false);
-    return mockResult;
+    
+    const currentStep = steps[currentStepIndex];
+    
+    try {
+        const result = await LLMClient.evaluate(
+            settings,
+            currentStep.title,
+            currentStep.content || "",
+            answer,
+            currentStep.type === "review"
+        );
+
+        const newAttempt: AttemptRecord = {
+            id: Date.now().toString(),
+            timestamp: new Date(),
+            answer,
+            result
+        };
+        setAttempts(prev => [newAttempt, ...prev]);
+        setLoading(false);
+        return result;
+    } catch (error) {
+        console.error("Feynman Submit Error:", error);
+        const errorResult: EvalResult = {
+            comprehensiveness: 0,
+            depth: 0,
+            passed: false,
+            feedback: `❌ Error: ${error.message}`,
+            deductions: [],
+            threshold: LLMClient.THRESHOLD
+        };
+        setLoading(false);
+        return errorResult;
+    }
   };
 
   if (!fileName) {

@@ -1,0 +1,146 @@
+import { requestUrl, RequestUrlParam } from "obsidian";
+import { EvalResult } from "../types";
+
+export interface LLMSettings {
+    apiKey: string;
+    baseUrl: string;
+    model: string;
+}
+
+const SCORING_INSTRUCTIONS = `
+Score the explanation on TWO dimensions (0–10, one decimal):
+- comprehensiveness: Does it cover ALL key aspects, sub-concepts, and necessary context?
+- depth: Does it show genuine understanding — not just surface recall, but cause-effect, conditions, implications?
+
+Also list 2–4 specific deduction points for gaps, missing concepts, or inaccuracies.
+If the explanation is excellent, deductions may be an empty list.
+
+IMPORTANT: Reply ONLY with raw JSON, absolutely no markdown fences or extra text:
+{
+  "key_points": ["<extracted standard knowledge point 1 from reference>", "<point 2>"],
+  "comprehensiveness": <number 0-10>,
+  "depth": <number 0-10>,
+  "feedback": "<1-2 sentences in the SAME LANGUAGE the user wrote in, highlighting what was good>",
+  "deductions": ["<specific missing concept or error based on the key_points>", ...]
+}`;
+
+export class LLMClient {
+    static THRESHOLD = 6.0;
+
+    static async evaluate(
+        settings: LLMSettings,
+        title: string,
+        content: string,
+        answer: string,
+        isReview: boolean = false
+    ): Promise<EvalResult> {
+        if (!settings.apiKey) {
+            throw new Error("API Key is not configured. Please check plugin settings.");
+        }
+
+        const { system, user } = this.buildMessages(title, content, answer, isReview);
+        const isGoogleNative = settings.baseUrl.includes("googleapis.com") && !settings.baseUrl.includes("openai");
+
+        let requestParam: RequestUrlParam;
+
+        if (isGoogleNative) {
+            const url = `${settings.baseUrl.replace(/\/$/, "")}/models/${settings.model}:generateContent?key=${settings.apiKey}`;
+            requestParam = {
+                url,
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    systemInstruction: {
+                        parts: [{ text: system }]
+                    },
+                    contents: [
+                        { role: "user", parts: [{ text: user }] }
+                    ],
+                    generationConfig: {
+                        responseMimeType: "application/json"
+                    }
+                })
+            };
+        } else {
+            const url = `${settings.baseUrl.replace(/\/$/, "")}/chat/completions`;
+            requestParam = {
+                url,
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${settings.apiKey}`,
+                    "Content-Type": "application/json",
+                },
+                body: JSON.stringify({
+                    model: settings.model,
+                    max_tokens: 800,
+                    messages: [
+                        { role: "system", content: system },
+                        { role: "user", content: user },
+                    ],
+                    response_format: { type: "json_object" }
+                })
+            };
+        }
+
+        try {
+            const response = await requestUrl(requestParam);
+            const data = response.json;
+
+            let rawText: string;
+            if (isGoogleNative) {
+                rawText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+            } else {
+                rawText = data.choices?.[0]?.message?.content;
+            }
+
+            if (!rawText) {
+                throw new Error("Empty response from LLM API");
+            }
+
+            // Remove potential markdown blocks
+            const cleanText = rawText.replace(/```(?:json)?|```/g, "").trim();
+            const result = JSON.parse(cleanText);
+
+            const comp = Math.round((parseFloat(result.comprehensiveness) || 0) * 10) / 10;
+            const depth = Math.round((parseFloat(result.depth) || 0) * 10) / 10;
+            const passed = comp >= this.THRESHOLD && depth >= this.THRESHOLD;
+
+            return {
+                comprehensiveness: comp,
+                depth: depth,
+                passed,
+                feedback: result.feedback || "",
+                deductions: result.deductions || [],
+                key_points: result.key_points || [],
+                threshold: this.THRESHOLD
+            };
+        } catch (error) {
+            console.error("Feynman LLM Error:", error);
+            throw new Error(`LLM API Error: ${error.message || "Unknown error"}`);
+        }
+    }
+
+    private static buildMessages(title: string, content: string, answer: string, isReview: boolean) {
+        let system: string;
+        let user: string;
+
+        if (isReview) {
+            system = "You are a strict Feynman technique evaluator for a synthesis review. " +
+                     "The user summarizes a parent section covering multiple sub-topics. " +
+                     "Assess whether they connect ideas across sub-topics and capture the big picture.\n" +
+                     SCORING_INSTRUCTIONS;
+            
+            user = `Parent topic: "${title}"\n${content ? `Sub-topics included:\n${content}\n\n` : ""}User summary: "${answer}"`;
+        } else {
+            system = "You are a strict Feynman technique evaluator. " +
+                     "Compare the user's explanation against the reference content below. " +
+                     "Assess accuracy, completeness, and depth of understanding.\n" +
+                     SCORING_INSTRUCTIONS;
+            
+            const snippet = content ? content.slice(0, 2000) : "(no reference content provided)";
+            user = `Section: "${title}"\nReference content:\n${snippet}\n\nUser explanation: "${answer}"`;
+        }
+
+        return { system, user };
+    }
+}

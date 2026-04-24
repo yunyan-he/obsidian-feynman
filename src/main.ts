@@ -1,16 +1,32 @@
-import { Plugin, TFile, WorkspaceLeaf, MarkdownView } from "obsidian";
+import { Plugin, TFile, WorkspaceLeaf, MarkdownView, App, PluginSettingTab, Setting } from "obsidian";
 import { FeynmanItemView, VIEW_TYPE_FEYNMAN } from "./views/FeynmanItemView";
 import { MarkdownParser } from "./parser/MarkdownParser";
 import { UnitSelector } from "./parser/UnitSelector";
 import { feynmanHighlightField } from "./editor/HighlightExtension";
 
+interface DeepReadFeynmanSettings {
+    apiKey: string;
+    baseUrl: string;
+    model: string;
+}
+
+const DEFAULT_SETTINGS: DeepReadFeynmanSettings = {
+    apiKey: "",
+    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
+    model: "gemini-2.0-flash"
+};
+
 export default class DeepReadFeynmanPlugin extends Plugin {
+    settings: DeepReadFeynmanSettings;
+
     async onload() {
+        await this.loadSettings();
+
         this.registerEditorExtension(feynmanHighlightField);
 
         this.registerView(
             VIEW_TYPE_FEYNMAN,
-            (leaf) => new FeynmanItemView(leaf)
+            (leaf) => new FeynmanItemView(leaf, this.settings)
         );
 
         // Add ribbon icon (left sidebar)
@@ -33,8 +49,26 @@ export default class DeepReadFeynmanPlugin extends Plugin {
             })
         );
 
+        this.addSettingTab(new DeepReadFeynmanSettingTab(this.app, this));
+
         this.addHeaderButtons();
         this.updateSidebarContent();
+    }
+
+    async loadSettings() {
+        this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+    }
+
+    async saveSettings() {
+        await this.saveData(this.settings);
+        // Notify views that settings changed
+        const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_FEYNMAN);
+        leaves.forEach((l) => {
+            if (l.view instanceof FeynmanItemView) {
+                l.view.settings = this.settings;
+                l.view.render();
+            }
+        });
     }
 
     async updateSidebarContent() {
@@ -117,3 +151,59 @@ export default class DeepReadFeynmanPlugin extends Plugin {
         }
     }
 }
+
+class DeepReadFeynmanSettingTab extends PluginSettingTab {
+    plugin: DeepReadFeynmanPlugin;
+
+    constructor(app: App, plugin: DeepReadFeynmanPlugin) {
+        super(app, plugin);
+        this.plugin = plugin;
+    }
+
+    display(): void {
+        const { containerEl } = this;
+        containerEl.empty();
+
+        containerEl.createEl("h2", { text: "DeepRead Feynman Settings" });
+
+        new Setting(containerEl)
+            .setName("API Key")
+            .setDesc("Enter your LLM API Key (Gemini or OpenRouter)")
+            .addText((text) =>
+                text
+                    .setPlaceholder("sk-...")
+                    .setValue(this.plugin.settings.apiKey)
+                    .onChange(async (value) => {
+                        this.plugin.settings.apiKey = value;
+                        await this.plugin.saveSettings();
+                    })
+            );
+
+        new Setting(containerEl)
+            .setName("Base URL")
+            .setDesc("The base URL for the LLM API")
+            .addText((text) =>
+                text
+                    .setPlaceholder("https://generativelanguage.googleapis.com/v1beta")
+                    .setValue(this.plugin.settings.baseUrl)
+                    .onChange(async (value) => {
+                        this.plugin.settings.baseUrl = value;
+                        await this.plugin.saveSettings();
+                    })
+            );
+
+        new Setting(containerEl)
+            .setName("Model")
+            .setDesc("The LLM model to use")
+            .addText((text) =>
+                text
+                    .setPlaceholder("gemini-2.0-flash")
+                    .setValue(this.plugin.settings.model)
+                    .onChange(async (value) => {
+                        this.plugin.settings.model = value;
+                        await this.plugin.saveSettings();
+                    })
+            );
+    }
+}
+
