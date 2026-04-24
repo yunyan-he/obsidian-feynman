@@ -40,6 +40,8 @@ const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }
 };
 
 export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, contentMap, onStepChange, settings, initialState, onSaveState }: FeynmanAppProps) => {
+  console.log("Feynman [App Render]:", { fileName, currentStepIndex: initialState?.currentStepIndex });
+
   // Convert string timestamps back to Date objects if needed
   const processedInitialAttempts = useMemo(() => {
     if (!initialState?.attempts) return [];
@@ -331,10 +333,26 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
 
       <div className="animate-fade-in" style={{ animationDelay: "0.2s" }}>
         <AttemptHistory 
-            attempts={attempts.filter(a => a.stepId === steps[currentStepIndex]?.id)} 
+            attempts={attempts.filter(a => {
+                const currentStepId = steps[currentStepIndex]?.id;
+                const match = currentStepId && a.stepId === currentStepId;
+                if (match) {
+                    console.log(`Feynman [History]: Match found for step ${currentStepId}`);
+                }
+                return match;
+            })} 
             onDelete={handleDeleteAttempt} 
         />
       </div>
+      {(() => {
+          console.log("Feynman [Debug Render]:", {
+              currentStepIndex,
+              currentStepId: steps[currentStepIndex]?.id,
+              totalAttempts: attempts.length,
+              filteredCount: attempts.filter(a => steps[currentStepIndex]?.id && a.stepId === steps[currentStepIndex]?.id).length
+          });
+          return null;
+      })()}
     </div>
   );
 };
