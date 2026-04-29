@@ -339,6 +339,7 @@ export const FeynmanAppContent = ({ fileName, steps: initialSteps, tree, heading
         </div>
 
         <FeynmanInput 
+            key={steps[currentStepIndex]?.id || currentStepIndex}
             onSubmit={handleSubmit} 
             onSkip={(steps[currentStepIndex]?.type === "intro" && (steps[currentStepIndex]?.content?.length || 0) < 200) ? handleSkip : undefined}
             loading={loading} 
