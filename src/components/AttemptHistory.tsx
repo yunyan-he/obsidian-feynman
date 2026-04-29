@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useState } from "react";
 import { AttemptRecord } from "../types";
+import { useTranslation } from "../i18n";
 
 interface AttemptHistoryProps {
     attempts: AttemptRecord[];
@@ -8,6 +9,7 @@ interface AttemptHistoryProps {
 }
 
 const HistoryItem = ({ attempt, onDelete }: { attempt: AttemptRecord, onDelete?: (id: string) => void }) => {
+    const { t } = useTranslation();
     const [expanded, setExpanded] = useState(false);
     const [copied, setCopied] = useState(false);
     const [isConfirming, setIsConfirming] = useState(false);
@@ -47,7 +49,7 @@ const HistoryItem = ({ attempt, onDelete }: { attempt: AttemptRecord, onDelete?:
                         background: attempt.result.passed ? "var(--text-success)" : "var(--text-error)" 
                     }} />
                     <span style={{ fontSize: "0.75rem", fontWeight: "600", color: "var(--text-normal)" }}>
-                        {attempt.result.passed ? "已通过" : "未通过"}
+                        {attempt.result.passed ? t("eval.passed") : t("eval.failed")}
                     </span>
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
@@ -57,13 +59,13 @@ const HistoryItem = ({ attempt, onDelete }: { attempt: AttemptRecord, onDelete?:
                                 onClick={handleDelete}
                                 style={{ fontSize: "10px", padding: "2px 6px", color: "white", background: "var(--text-error)", borderRadius: "4px", border: "none" }}
                             >
-                                确认删除
+                                {t("history.confirmDelete")}
                             </button>
                             <button 
                                 onClick={(e) => { e.stopPropagation(); setIsConfirming(false); }}
                                 style={{ fontSize: "10px", padding: "2px 6px", color: "var(--text-muted)", background: "var(--background-secondary)", borderRadius: "4px", border: "none" }}
                             >
-                                取消
+                                {t("history.cancel")}
                             </button>
                         </div>
                     ) : (
@@ -96,10 +98,10 @@ const HistoryItem = ({ attempt, onDelete }: { attempt: AttemptRecord, onDelete?:
                             gap: "4px"
                         }}
                     >
-                        {copied ? "已复制" : (
+                        {copied ? t("history.copied") : (
                             <>
                                 <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
-                                复制
+                                {t("history.copy")}
                             </>
                         )}
                     </span>
@@ -144,7 +146,7 @@ const HistoryItem = ({ attempt, onDelete }: { attempt: AttemptRecord, onDelete?:
                     
                     {attempt.result.deductions.length > 0 && (
                         <div style={{ padding: "0 5px" }}>
-                            <div style={{ fontSize: "0.7rem", fontWeight: "700", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "5px" }}>改进建议</div>
+                            <div style={{ fontSize: "0.7rem", fontWeight: "700", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "5px" }}>{t("history.suggestions")}</div>
                             <ul style={{ fontSize: "0.8rem", paddingLeft: "1.2rem", margin: 0, color: "var(--text-normal)" }}>
                                 {attempt.result.deductions.map((d, i) => <li key={i} style={{ marginBottom: "4px" }}>{d}</li>)}
                             </ul>
@@ -155,10 +157,10 @@ const HistoryItem = ({ attempt, onDelete }: { attempt: AttemptRecord, onDelete?:
             
             <div style={{ display: "flex", gap: "12px", borderTop: "1px solid var(--background-modifier-border)", paddingTop: "0.75rem" }}>
                 <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
-                    全面性 <strong style={{ color: "var(--text-normal)" }}>{attempt.result.comprehensiveness}</strong>
+                    {t("history.comprehensiveness")} <strong style={{ color: "var(--text-normal)" }}>{attempt.result.comprehensiveness}</strong>
                 </div>
                 <div style={{ fontSize: "0.75rem", color: "var(--text-muted)" }}>
-                    深度 <strong style={{ color: "var(--text-normal)" }}>{attempt.result.depth}</strong>
+                    {t("history.depth")} <strong style={{ color: "var(--text-normal)" }}>{attempt.result.depth}</strong>
                 </div>
             </div>
         </div>
@@ -166,13 +168,14 @@ const HistoryItem = ({ attempt, onDelete }: { attempt: AttemptRecord, onDelete?:
 };
 
 export const AttemptHistory = ({ attempts, onDelete }: AttemptHistoryProps) => {
+    const { t } = useTranslation();
     if (attempts.length === 0) return null;
 
     return (
         <div className="feynman-history-section animate-fade-in" style={{ marginTop: "2rem" }}>
             <div className="feynman-header" style={{ display: "flex", alignItems: "baseline", gap: "10px", marginBottom: "1rem" }}>
                 <h3 style={{ fontSize: "0.9rem", color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", margin: 0 }}>
-                    历史记录
+                    {t("history.title")}
                 </h3>
                 <span style={{ fontSize: "0.8rem", color: "var(--text-faint)" }}>({attempts.length})</span>
             </div>

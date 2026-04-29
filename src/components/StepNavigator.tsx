@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useTranslation } from "../i18n";
 
 interface StepNavigatorProps {
     current: number;
@@ -10,6 +11,7 @@ interface StepNavigatorProps {
 }
 
 export const StepNavigator = ({ current, total, onNext, onPrev, canNext, canPrev }: StepNavigatorProps) => {
+    const { t } = useTranslation();
     const progress = Math.round(((current + 1) / total) * 100);
 
     return (
@@ -21,10 +23,10 @@ export const StepNavigator = ({ current, total, onNext, onPrev, canNext, canPrev
         }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div style={{ fontSize: "0.85rem", fontWeight: "600", color: "var(--text-muted)" }}>
-                    步骤 {current + 1} / {total}
+                    {t("nav.step", { current: current + 1, total })}
                 </div>
                 <div style={{ fontSize: "0.8rem", color: "var(--text-accent)", fontWeight: "600" }}>
-                    {progress}% 已探索
+                    {t("nav.explored", { progress })}
                 </div>
             </div>
             
@@ -43,7 +45,7 @@ export const StepNavigator = ({ current, total, onNext, onPrev, canNext, canPrev
                     disabled={!canPrev}
                     style={{ flex: 1, padding: "8px", borderRadius: "6px" }}
                 >
-                    上一步
+                    {t("nav.prev")}
                 </button>
                 <button 
                     onClick={onNext} 
@@ -51,7 +53,7 @@ export const StepNavigator = ({ current, total, onNext, onPrev, canNext, canPrev
                     className="mod-cta"
                     style={{ flex: 1, padding: "8px", borderRadius: "6px" }}
                 >
-                    下一步
+                    {t("nav.next")}
                 </button>
             </div>
         </div>

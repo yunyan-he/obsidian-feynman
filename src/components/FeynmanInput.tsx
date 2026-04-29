@@ -1,6 +1,7 @@
 import * as React from "react";
 import { useState, useRef, useEffect } from "react";
 import { EvalResult } from "../types";
+import { useTranslation } from "../i18n";
 
 interface ScoreCardProps {
     label: string;
@@ -37,6 +38,7 @@ interface FeynmanInputProps {
 }
 
 export const FeynmanInput = ({ onSubmit, onSkip, loading, placeholder }: FeynmanInputProps) => {
+    const { t } = useTranslation();
     const [val, setVal] = useState("");
     const [result, setResult] = useState<EvalResult | null>(null);
 
@@ -55,7 +57,7 @@ export const FeynmanInput = ({ onSubmit, onSkip, loading, placeholder }: Feynman
                 className="feynman-textarea"
                 value={val}
                 onChange={(e) => setVal(e.target.value)}
-                placeholder={placeholder || "在此输入您的费曼复述（⌘ + Enter 提交）..."}
+                placeholder={placeholder || (t("input.placeholder.default") + t("input.shortcut"))}
                 disabled={loading}
                 onKeyDown={(e) => {
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSubmit();
@@ -76,7 +78,7 @@ export const FeynmanInput = ({ onSubmit, onSkip, loading, placeholder }: Feynman
                             border: "1px solid var(--background-modifier-border)"
                         }}
                     >
-                        我已经了解 (跳过)
+                        {t("input.skip")}
                     </button>
                 )}
                 <button
@@ -95,17 +97,17 @@ export const FeynmanInput = ({ onSubmit, onSkip, loading, placeholder }: Feynman
                     {loading ? (
                         <>
                             <span className="loading-icon"></span>
-                            评判中...
+                            {t("input.evaluating")}
                         </>
-                    ) : "提交理解"}
+                    ) : t("input.submit")}
                 </button>
             </div>
 
             {result && (
                 <div className="feynman-result-panel animate-fade-in" style={{ marginTop: "20px", borderTop: "1px solid var(--background-modifier-border)", paddingTop: "20px" }}>
                     <div className="feynman-score-grid">
-                        <ScoreCard label="全面性" score={result.comprehensiveness} threshold={result.threshold} active={true} />
-                        <ScoreCard label="深度" score={result.depth} threshold={result.threshold} active={true} />
+                        <ScoreCard label={t("input.score.comprehensiveness")} score={result.comprehensiveness} threshold={result.threshold} active={true} />
+                        <ScoreCard label={t("input.score.depth")} score={result.depth} threshold={result.threshold} active={true} />
                     </div>
                     
                     <div style={{ 
@@ -117,14 +119,14 @@ export const FeynmanInput = ({ onSubmit, onSkip, loading, placeholder }: Feynman
                         lineHeight: "1.6"
                     }}>
                         <div style={{ fontWeight: "600", marginBottom: "8px", color: result.passed ? "var(--text-success)" : "var(--text-accent)" }}>
-                            {result.passed ? "✨ 表现出色！" : "💡 仍有提升空间"}
+                            {result.passed ? t("input.feedback.excellent") : t("input.feedback.improve")}
                         </div>
                         {result.feedback}
                     </div>
 
                     {result.deductions.length > 0 && (
                         <div style={{ marginTop: "15px", padding: "0 5px" }}>
-                            <div style={{ fontSize: "0.8rem", fontWeight: "700", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "8px" }}>改进建议</div>
+                            <div style={{ fontSize: "0.8rem", fontWeight: "700", color: "var(--text-muted)", textTransform: "uppercase", marginBottom: "8px" }}>{t("input.feedback.suggestions")}</div>
                             <ul style={{ fontSize: "0.85rem", paddingLeft: "1.2rem", margin: 0, color: "var(--text-normal)" }}>
                                 {result.deductions.map((d, i) => <li key={i} style={{ marginBottom: "4px" }}>{d}</li>)}
                             </ul>

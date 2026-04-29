@@ -10,6 +10,7 @@ import { HeadingNode } from "../parser/MarkdownParser";
 import { Heading, UnitSelector } from "../parser/UnitSelector";
 import { LLMClient, LLMSettings } from "../api/LLMClient";
 import { ProjectState } from "../main";
+import { I18nProvider, useTranslation } from "../i18n";
 
 interface FeynmanAppProps {
   fileName: string | null;
@@ -39,7 +40,8 @@ const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }
     );
 };
 
-export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, contentMap, onStepChange, settings, initialState, onSaveState }: FeynmanAppProps) => {
+export const FeynmanAppContent = ({ fileName, steps: initialSteps, tree, headings, contentMap, onStepChange, settings, initialState, onSaveState }: FeynmanAppProps) => {
+  const { t } = useTranslation();
   console.log("Feynman [App Render]:", { fileName, currentStepIndex: initialState?.currentStepIndex });
 
   // Convert string timestamps back to Date objects if needed
@@ -139,7 +141,7 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
         comprehensiveness: 10,
         depth: 10,
         passed: true,
-        feedback: "用户已标记为已知晓该背景信息。",
+        feedback: t("eval.skipReason"),
         deductions: [],
         threshold: LLMClient.THRESHOLD
     };
@@ -148,7 +150,7 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
         id: Date.now().toString(),
         stepId: currentStep.id,
         timestamp: new Date(),
-        answer: "(跳过：已知晓)",
+        answer: t("eval.skipAnswer"),
         result: skipResult
     };
 
@@ -219,7 +221,7 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
             comprehensiveness: 0,
             depth: 0,
             passed: false,
-            feedback: `❌ Error: ${errorMessage}`,
+            feedback: `${t("eval.error")}${errorMessage}`,
             deductions: [],
             threshold: LLMClient.THRESHOLD
         };
@@ -233,8 +235,8 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
       <div className="feynman-container" style={{ justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
         <div className="feynman-panel animate-fade-in" style={{ padding: '3rem 2rem' }}>
           <div style={{ fontSize: '3rem', marginBottom: '1.5rem' }}>📖</div>
-          <h2 style={{ color: 'var(--text-normal)', marginBottom: '0.5rem' }}>准备开始学习？</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>在左侧打开一个 Markdown 笔记，我将陪你一起深入理解其中的知识。</p>
+          <h2 style={{ color: 'var(--text-normal)', marginBottom: '0.5rem' }}>{t("setup.welcome")}</h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{t("setup.desc")}</p>
         </div>
       </div>
     );
@@ -251,7 +253,7 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
             <div className="feynman-header animate-fade-in">
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
                     <span style={{ fontSize: "1.2rem" }}>🎯</span>
-                    <h2 style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--text-muted)" }}>Setup</h2>
+                    <h2 style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--text-muted)" }}>{t("setup.title")}</h2>
                 </div>
                 <div style={{ fontSize: "1.1rem", fontWeight: "700", color: "var(--text-normal)" }}>{fileName}</div>
             </div>
@@ -275,7 +277,7 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
       <div className="feynman-header animate-fade-in">
         <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
             <span style={{ fontSize: "1.2rem" }}>🎯</span>
-            <h2 style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--text-muted)" }}>Current Mission</h2>
+            <h2 style={{ fontSize: "0.85rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "var(--text-muted)" }}>{t("app.mission")}</h2>
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <div style={{ fontSize: "1.1rem", fontWeight: "700", color: "var(--text-normal)" }}>
@@ -286,13 +288,13 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
                     onClick={() => setChosenLevel(null)}
                     style={{ fontSize: "0.6rem", padding: "2px 6px", borderRadius: "4px" }}
                 >
-                    Level: H{chosenLevel}
+                    {t("app.level")}{chosenLevel}
                 </button>
                 <button 
                     onClick={() => setShowTree(!showTree)}
                     style={{ fontSize: "0.6rem", padding: "2px 6px", borderRadius: "4px" }}
                 >
-                    {showTree ? "Hide Tree" : "Debug Tree"}
+                    {showTree ? t("app.hideTree") : t("app.debugTree")}
                 </button>
             </div>
         </div>
@@ -300,7 +302,7 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
 
       {showTree && (
         <div className="feynman-panel animate-fade-in" style={{ fontSize: "0.8rem", background: "var(--background-secondary)" }}>
-            <div style={{ fontWeight: "600", marginBottom: "10px", color: "var(--text-muted)" }}>Parsed Heading Tree:</div>
+            <div style={{ fontWeight: "600", marginBottom: "10px", color: "var(--text-muted)" }}>{t("app.treeTitle")}</div>
             <TreeView nodes={tree} />
         </div>
       )}
@@ -318,17 +320,17 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
         <div className="feynman-panel" style={{ borderLeft: "4px solid var(--interactive-accent)" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
                 <div style={{ fontSize: "0.75rem", textTransform: "uppercase", color: "var(--text-muted)" }}>
-                    {steps[currentStepIndex]?.type === "intro" ? "📝 前置介绍" : 
-                     steps[currentStepIndex]?.type === "review" ? "🔄 综合复习" : "🎯 学习单元"}
+                    {steps[currentStepIndex]?.type === "intro" ? t("step.intro") : 
+                     steps[currentStepIndex]?.type === "review" ? t("step.review") : t("step.unit")}
                 </div>
             </div>
             <div style={{ fontWeight: "700", fontSize: "1rem", marginBottom: "8px" }}>
-                {steps[currentStepIndex]?.title || "No Title"}
+                {steps[currentStepIndex]?.title || t("step.noTitle")}
             </div>
             
             {steps[currentStepIndex]?.type === "review" && steps[currentStepIndex]?.childTitles && (
                 <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", borderTop: "1px solid var(--background-modifier-border)", paddingTop: "8px" }}>
-                    包含子单元：{steps[currentStepIndex].childTitles?.join("、")}
+                    {t("step.includes")}{steps[currentStepIndex].childTitles?.join("、")}
                 </div>
             )}
         </div>
@@ -338,9 +340,9 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
             onSkip={(steps[currentStepIndex]?.type === "intro" && (steps[currentStepIndex]?.content?.length || 0) < 200) ? handleSkip : undefined}
             loading={loading} 
             placeholder={
-                steps[currentStepIndex]?.type === "intro" ? "请用自己的话简单概括这段介绍..." :
-                steps[currentStepIndex]?.type === "review" ? `请综合总结「${steps[currentStepIndex]?.title}」这一章节的核心逻辑...` :
-                "在此输入您的费曼复述..."
+                steps[currentStepIndex]?.type === "intro" ? t("input.placeholder.intro") :
+                steps[currentStepIndex]?.type === "review" ? t("input.placeholder.review", { title: steps[currentStepIndex]?.title || "" }) :
+                t("input.placeholder.default")
             }
         />
       </div>
@@ -369,5 +371,19 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
       })()}
     </div>
   );
+};
+
+export const FeynmanApp = (props: FeynmanAppProps) => {
+    // We get the language from settings. Note that any changes to settings.language
+    // should trigger a re-render from the parent ItemView.
+    // The language is defined in settings, but settings type is generic 'any' in views right now.
+    // Cast it safely:
+    const language = (props.settings as any).language || "en";
+    
+    return (
+        <I18nProvider language={language}>
+            <FeynmanAppContent {...props} />
+        </I18nProvider>
+    );
 };
 

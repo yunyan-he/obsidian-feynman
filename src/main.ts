@@ -20,6 +20,7 @@ export interface DeepReadFeynmanSettings {
     apiKey: string;
     baseUrl: string;
     model: string;
+    language: "en" | "zh";
     projects: Record<string, ProjectState>;
 }
 
@@ -27,6 +28,7 @@ const DEFAULT_SETTINGS: DeepReadFeynmanSettings = {
     apiKey: "",
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
     model: "gemini-2.0-flash",
+    language: "en",
     projects: {}
 };
 
@@ -249,6 +251,20 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
                     .setValue(this.plugin.settings.model)
                     .onChange(async (value) => {
                         this.plugin.settings.model = value;
+                        await this.plugin.saveSettings();
+                    })
+            );
+
+        new Setting(containerEl)
+            .setName("Language")
+            .setDesc("The language for the learning interface")
+            .addDropdown((dropdown) => 
+                dropdown
+                    .addOption("en", "English")
+                    .addOption("zh", "简体中文")
+                    .setValue(this.plugin.settings.language)
+                    .onChange(async (value) => {
+                        this.plugin.settings.language = value as "en" | "zh";
                         await this.plugin.saveSettings();
                     })
             );

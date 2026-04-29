@@ -1,21 +1,16 @@
 import * as React from "react";
 import { useState } from "react";
+import { useTranslation } from "../i18n";
 
 interface LevelPickerProps {
     stats: Record<number, number>;
     onConfirm: (level: number) => void;
 }
 
-const LEVEL_NAMES: Record<number, string> = {
-    1: "一级标题 (H1)",
-    2: "二级标题 (H2)",
-    3: "三级标题 (H3)",
-    4: "四级标题 (H4)",
-    5: "五级标题 (H5)",
-    6: "六级标题 (H6)",
-};
+
 
 export const LevelPicker = ({ stats, onConfirm }: LevelPickerProps) => {
+    const { t } = useTranslation();
     const [chosen, setChosen] = useState<number | null>(null);
 
     const levels = Object.entries(stats)
@@ -25,9 +20,9 @@ export const LevelPicker = ({ stats, onConfirm }: LevelPickerProps) => {
         <div className="feynman-panel animate-fade-in" style={{ padding: "2rem" }}>
             <div style={{ textAlign: "center", marginBottom: "1.5rem" }}>
                 <div style={{ fontSize: "2.5rem", marginBottom: "1rem" }}>🏗️</div>
-                <h2 style={{ fontSize: "1.2rem", fontWeight: "600", marginBottom: "0.5rem" }}>选择学习粒度</h2>
+                <h2 style={{ fontSize: "1.2rem", fontWeight: "600", marginBottom: "0.5rem" }}>{t("picker.title")}</h2>
                 <p style={{ fontSize: "0.9rem", color: "var(--text-muted)", lineHeight: "1.5" }}>
-                    请选择哪一级标题作为核心学习单元。
+                    {t("picker.desc")}
                 </p>
             </div>
 
@@ -53,8 +48,8 @@ export const LevelPicker = ({ stats, onConfirm }: LevelPickerProps) => {
                                 cursor: "pointer"
                             }}
                         >
-                            <span style={{ fontWeight: isSelected ? "600" : "400" }}>{LEVEL_NAMES[level] || `H${level}`}</span>
-                            <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>{cnt} 个单元</span>
+                            <span style={{ fontWeight: isSelected ? "600" : "400" }}>{t(`picker.h${level}` as any) || `H${level}`}</span>
+                            <span style={{ fontSize: "0.8rem", color: "var(--text-muted)" }}>{t("picker.units", { cnt })}</span>
                         </button>
                     );
                 })}
@@ -72,7 +67,7 @@ export const LevelPicker = ({ stats, onConfirm }: LevelPickerProps) => {
                     opacity: chosen === null ? 0.5 : 1
                 }}
             >
-                开始学习之旅
+                {t("picker.start")}
             </button>
         </div>
     );
