@@ -4,6 +4,8 @@ import { Root, createRoot } from "react-dom/client";
 import { FeynmanApp } from "../components/FeynmanApp";
 import { setFeynmanHighlight } from "../editor/Effects";
 import DeepReadFeynmanPlugin from "../main";
+import { MarkdownParser } from "../parser/MarkdownParser";
+import { UnitSelector } from "../parser/UnitSelector";
 
 export const VIEW_TYPE_FEYNMAN = "feynman-view";
 
@@ -16,6 +18,7 @@ export class FeynmanItemView extends ItemView {
     currentHeadings: any[] = [];
     currentContentMap: Record<string, string> = {};
     projectState: any = null;
+    isEnabled: boolean = false;
 
     constructor(leaf: WorkspaceLeaf, plugin: DeepReadFeynmanPlugin) {
         super(leaf);
@@ -42,27 +45,42 @@ export class FeynmanItemView extends ItemView {
         const activeFile = this.app.workspace.getActiveFile();
         if (activeFile) {
             this.currentFilePath = activeFile.path;
-            const sections = await MarkdownParser.parseFile(this.app, activeFile);
-            const headings = sections.map(s => s.heading);
-            const contentMap = sections.reduce((acc, s) => {
-                acc[s.heading.id] = s.content;
-                return acc;
-            }, {} as Record<string, string>);
+            
+            this.isEnabled = this.plugin.settings.enabledPaths.some(p => 
+                activeFile.path === p || activeFile.path.startsWith(p + "/")
+            );
 
-            this.currentSteps = UnitSelector.buildSequence(headings, contentMap, 2);
-            this.currentTree = MarkdownParser.buildTree(headings);
-            this.currentHeadings = headings;
-            this.currentContentMap = contentMap;
-            this.projectState = await this.plugin.getProjectState(activeFile);
+            if (this.isEnabled) {
+                const sections = await MarkdownParser.parseFile(this.app, activeFile);
+                const headings = sections.map(s => s.heading);
+                const contentMap = sections.reduce((acc, s) => {
+                    acc[s.heading.id] = s.content;
+                    return acc;
+                }, {} as Record<string, string>);
+
+                this.currentSteps = UnitSelector.buildSequence(headings, contentMap, 2);
+                this.currentTree = MarkdownParser.buildTree(headings);
+                this.currentHeadings = headings;
+                this.currentContentMap = contentMap;
+                this.projectState = await this.plugin.getProjectState(activeFile);
+            } else {
+                this.currentSteps = [];
+                this.currentTree = [];
+                this.currentHeadings = [];
+                this.currentContentMap = {};
+                this.projectState = null;
+            }
         } else {
             this.currentFilePath = null;
+            this.isEnabled = false;
             this.projectState = null;
         }
         this.render();
     }
 
-    async updateState(filePath: string | null, steps: any[], tree: any[], headings: any[], contentMap: Record<string, string>) {
+    async updateState(filePath: string | null, steps: any[], tree: any[], headings: any[], contentMap: Record<string, string>, isEnabled: boolean) {
         this.currentFilePath = filePath;
+        this.isEnabled = isEnabled;
         this.currentSteps = steps;
         this.currentTree = tree;
         this.currentHeadings = headings;
@@ -130,6 +148,7 @@ export class FeynmanItemView extends ItemView {
                     contentMap={this.currentContentMap}
                     onStepChange={this.onStepChange}
                     settings={this.plugin.settings}
+                    isEnabled={this.isEnabled}
                     initialState={this.projectState}
                     onSaveState={(state) => {
                         if (activeFile instanceof TFile) {

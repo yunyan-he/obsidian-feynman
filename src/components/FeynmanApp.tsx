@@ -20,6 +20,7 @@ interface FeynmanAppProps {
   contentMap: Record<string, string>;
   onStepChange?: (step: Step) => void;
   settings: LLMSettings;
+  isEnabled: boolean;
   initialState?: ProjectState | null;
   onSaveState?: (state: ProjectState) => void;
 }
@@ -40,7 +41,7 @@ const TreeView = ({ nodes, depth = 0 }: { nodes: HeadingNode[], depth?: number }
     );
 };
 
-export const FeynmanAppContent = ({ fileName, steps: initialSteps, tree, headings, contentMap, onStepChange, settings, initialState, onSaveState }: FeynmanAppProps) => {
+export const FeynmanAppContent = ({ fileName, steps: initialSteps, tree, headings, contentMap, onStepChange, settings, isEnabled, initialState, onSaveState }: FeynmanAppProps) => {
   const { t } = useTranslation();
   console.log("Feynman [App Render]:", { fileName, currentStepIndex: initialState?.currentStepIndex });
 
@@ -230,13 +231,15 @@ export const FeynmanAppContent = ({ fileName, steps: initialSteps, tree, heading
     }
   };
 
-  if (!fileName) {
+  if (!fileName || !isEnabled) {
     return (
       <div className="feynman-container" style={{ justifyContent: 'center', alignItems: 'center', textAlign: 'center' }}>
         <div className="feynman-panel animate-fade-in" style={{ padding: '3rem 2rem' }}>
           <div style={{ fontSize: '3rem', marginBottom: '1.5rem' }}>📖</div>
           <h2 style={{ color: 'var(--text-normal)', marginBottom: '0.5rem' }}>{t("setup.welcome")}</h2>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>{t("setup.desc")}</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: '1.5' }}>
+            {!fileName ? t("setup.desc") : t("setup.notEnabled")}
+          </p>
         </div>
       </div>
     );

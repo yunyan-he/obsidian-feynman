@@ -21,6 +21,7 @@ export interface DeepReadFeynmanSettings {
     baseUrl: string;
     model: string;
     language: "en" | "zh";
+    enabledPaths: string[];
     projects: Record<string, ProjectState>;
 }
 
@@ -29,11 +30,12 @@ const DEFAULT_SETTINGS: DeepReadFeynmanSettings = {
     baseUrl: "https://generativelanguage.googleapis.com/v1beta",
     model: "gemini-2.0-flash",
     language: "en",
+    enabledPaths: [],
     projects: {}
 };
 
 export default class DeepReadFeynmanPlugin extends Plugin {
-    settings: DeepReadFeynmanSettings;
+    settings!: DeepReadFeynmanSettings;
     isLoaded: boolean = false;
 
     async onload() {
@@ -64,6 +66,27 @@ export default class DeepReadFeynmanPlugin extends Plugin {
             this.app.workspace.on("active-leaf-change", () => {
                 this.updateSidebarContent();
                 this.addHeaderButtons();
+            })
+        );
+
+        // Register file menu for opt-in
+        this.registerEvent(
+            this.app.workspace.on("file-menu", (menu, file) => {
+                const isEnabled = this.settings.enabledPaths.includes(file.path);
+                
+                menu.addItem((item) => {
+                    item.setTitle(isEnabled ? (this.settings.language === "zh" ? "取消费曼学习" : "Stop Feynman Learning") : (this.settings.language === "zh" ? "开始费曼学习" : "Start Feynman Learning"))
+                        .setIcon("brain")
+                        .onClick(async () => {
+                            if (isEnabled) {
+                                this.settings.enabledPaths = this.settings.enabledPaths.filter(p => p !== file.path);
+                            } else {
+                                this.settings.enabledPaths.push(file.path);
+                            }
+                            await this.saveSettings();
+                            this.updateSidebarContent();
+                        });
+                });
             })
         );
 
@@ -124,7 +147,17 @@ export default class DeepReadFeynmanPlugin extends Plugin {
     async updateSidebarContent() {
         const activeFile = this.app.workspace.getActiveFile();
         if (!activeFile) {
-            this.syncView(null, [], [], [], {});
+            this.syncView(null, [], [], [], {}, false);
+            return;
+        }
+
+        // Check if file or any parent folder is enabled
+        const isEnabled = this.settings.enabledPaths.some(p => 
+            activeFile.path === p || activeFile.path.startsWith(p + "/")
+        );
+
+        if (!isEnabled) {
+            this.syncView(activeFile.path, [], [], [], {}, false);
             return;
         }
 
@@ -139,14 +172,14 @@ export default class DeepReadFeynmanPlugin extends Plugin {
         const steps = UnitSelector.buildSequence(headings, contentMap, 2);
         const tree = MarkdownParser.buildTree(headings);
         
-        this.syncView(activeFile.path, steps, tree, headings, contentMap);
+        this.syncView(activeFile.path, steps, tree, headings, contentMap, true);
     }
 
-    syncView(filePath: string | null, steps: any[], tree: any[], headings: any[], contentMap: Record<string, string>) {
+    syncView(filePath: string | null, steps: any[], tree: any[], headings: any[], contentMap: Record<string, string>, isEnabled: boolean) {
         const leaves = this.app.workspace.getLeavesOfType(VIEW_TYPE_FEYNMAN);
         leaves.forEach((l) => {
             if (l.view instanceof FeynmanItemView) {
-                l.view.updateState(filePath, steps, tree, headings, contentMap);
+                l.view.updateState(filePath, steps, tree, headings, contentMap, isEnabled);
             }
         });
     }

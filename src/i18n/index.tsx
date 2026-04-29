@@ -8,6 +8,7 @@ const en = {
     // App Header & Setup
     "setup.welcome": "Ready to learn?",
     "setup.desc": "Open a Markdown note on the left, and I will guide you through understanding its knowledge deeply.",
+    "setup.notEnabled": "Feynman learning is not enabled for this file. To enable it, right-click the file or its parent folder in the file explorer and select 'Start Feynman Learning'.",
     "setup.title": "Setup",
     "app.mission": "Current Mission",
     "app.level": "Level: H",
@@ -86,6 +87,7 @@ const zh = {
     // App Header & Setup
     "setup.welcome": "准备开始学习？",
     "setup.desc": "在左侧打开一个 Markdown 笔记，我将陪你一起深入理解其中的知识。",
+    "setup.notEnabled": "当前文件未开启费曼学习。若要开启，请在左侧文件浏览器中右键点击该文件或其所在的文件夹，选择「开始费曼学习」。",
     "setup.title": "Setup",
     "app.mission": "Current Mission",
     "app.level": "Level: H",
