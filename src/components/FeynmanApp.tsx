@@ -53,10 +53,12 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
 
   const [attempts, setAttempts] = useState<AttemptRecord[]>(processedInitialAttempts);
   const [unitKeyPoints, setUnitKeyPoints] = useState<Record<string, string[]>>(initialState?.unitKeyPoints || {});
+  const [archives, setArchives] = useState<{ date: number, attempts: AttemptRecord[] }[]>(initialState?.archives || []);
   const [loading, setLoading] = useState(false);
   const [showTree, setShowTree] = useState(false);
   const [chosenLevel, setChosenLevel] = useState<number | null>(initialState?.chosenLevel ?? null);
   const [currentStepIndex, setCurrentStepIndex] = useState(initialState?.currentStepIndex || 0);
+  const [clearedSteps, setClearedSteps] = useState(initialState?.clearedSteps || 0);
   const [isFinished, setIsFinished] = useState(false);
 
   const isInitialMount = React.useRef(true);
@@ -83,14 +85,16 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
                 attempts,
                 chosenLevel,
                 currentStepIndex,
+                clearedSteps,
                 unitKeyPoints,
+                archives,
                 lastUpdated: Date.now()
             });
         }
     }, 500); // Debounce saves
 
     return () => clearTimeout(timer);
-  }, [attempts, chosenLevel, currentStepIndex, unitKeyPoints]); // Removed onSaveState from deps
+  }, [attempts, chosenLevel, currentStepIndex, clearedSteps, unitKeyPoints, archives]); // Added archives
 
   useEffect(() => {
     if (!isFinished && steps.length > 0 && onStepChange) {
@@ -109,9 +113,14 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
     }
   };
 
-  const handleRestart = () => {
+  const handleRestart = (mode: "archive" | "clear") => {
+    if (mode === "archive" && attempts.length > 0) {
+        setArchives(prev => [{ date: Date.now(), attempts }, ...prev]);
+    }
+    
     setAttempts([]);
     setCurrentStepIndex(0);
+    setClearedSteps(0);
     setIsFinished(false);
     setUnitKeyPoints({});
   };
@@ -144,6 +153,7 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
     };
 
     setAttempts(prev => [newAttempt, ...prev]);
+    setClearedSteps(prev => Math.max(prev, currentStepIndex + 1));
     handleNext();
     setLoading(false);
   };
@@ -194,6 +204,10 @@ export const FeynmanApp = ({ fileName, steps: initialSteps, tree, headings, cont
                 ...prev,
                 [currentStep.id]: result.key_points!
             }));
+        }
+
+        if (result.passed) {
+            setClearedSteps(prev => Math.max(prev, currentStepIndex + 1));
         }
 
         setLoading(false);

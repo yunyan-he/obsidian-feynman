@@ -15,6 +15,7 @@ export class FeynmanItemView extends ItemView {
     currentTree: any[] = [];
     currentHeadings: any[] = [];
     currentContentMap: Record<string, string> = {};
+    projectState: any = null;
 
     constructor(leaf: WorkspaceLeaf, plugin: DeepReadFeynmanPlugin) {
         super(leaf);
@@ -30,34 +31,62 @@ export class FeynmanItemView extends ItemView {
     }
 
     async onOpen() {
-        this.render();
+        await this.updateStateFromActiveFile();
     }
 
     async onClose() {
         this.root?.unmount();
     }
 
-    updateState(filePath: string | null, steps: any[], tree: any[], headings: any[], contentMap: Record<string, string>) {
+    async updateStateFromActiveFile() {
+        const activeFile = this.app.workspace.getActiveFile();
+        if (activeFile) {
+            this.currentFilePath = activeFile.path;
+            const sections = await MarkdownParser.parseFile(this.app, activeFile);
+            const headings = sections.map(s => s.heading);
+            const contentMap = sections.reduce((acc, s) => {
+                acc[s.heading.id] = s.content;
+                return acc;
+            }, {} as Record<string, string>);
+
+            this.currentSteps = UnitSelector.buildSequence(headings, contentMap, 2);
+            this.currentTree = MarkdownParser.buildTree(headings);
+            this.currentHeadings = headings;
+            this.currentContentMap = contentMap;
+            this.projectState = await this.plugin.getProjectState(activeFile);
+        } else {
+            this.currentFilePath = null;
+            this.projectState = null;
+        }
+        this.render();
+    }
+
+    async updateState(filePath: string | null, steps: any[], tree: any[], headings: any[], contentMap: Record<string, string>) {
         this.currentFilePath = filePath;
         this.currentSteps = steps;
         this.currentTree = tree;
         this.currentHeadings = headings;
         this.currentContentMap = contentMap;
+        
+        const activeFile = filePath ? this.app.vault.getAbstractFileByPath(filePath) : null;
+        if (activeFile instanceof TFile) {
+            this.projectState = await this.plugin.getProjectState(activeFile);
+        } else {
+            this.projectState = null;
+        }
+        
         this.render();
     }
 
     onStepChange = (step: any) => {
+        // ... (existing logic)
         if (!this.currentFilePath) return;
 
-        // Find the specific leaf that matches our current file path
         const leaf = this.app.workspace.getLeavesOfType("markdown").find(l => 
             (l.view as MarkdownView).file?.path === this.currentFilePath
         );
 
-        if (!leaf) {
-            console.log("Feynman: No matching markdown leaf found for", this.currentFilePath);
-            return;
-        }
+        if (!leaf) return;
 
         const editor = (leaf.view as MarkdownView).editor;
         const lineCount = editor.lineCount();
@@ -88,7 +117,7 @@ export class FeynmanItemView extends ItemView {
         }
 
         const fileName = this.currentFilePath ? this.currentFilePath.split("/").pop()?.replace(/\.md$/, "") || null : null;
-        const initialState = this.currentFilePath ? this.plugin.settings.projects[this.currentFilePath] : null;
+        const activeFile = this.currentFilePath ? this.app.vault.getAbstractFileByPath(this.currentFilePath) : null;
 
         this.root.render(
             <React.StrictMode>
@@ -101,10 +130,10 @@ export class FeynmanItemView extends ItemView {
                     contentMap={this.currentContentMap}
                     onStepChange={this.onStepChange}
                     settings={this.plugin.settings}
-                    initialState={initialState}
+                    initialState={this.projectState}
                     onSaveState={(state) => {
-                        if (this.currentFilePath) {
-                            this.plugin.saveProjectState(this.currentFilePath, state);
+                        if (activeFile instanceof TFile) {
+                            this.plugin.saveProjectState(activeFile, state);
                         }
                     }}
                 />

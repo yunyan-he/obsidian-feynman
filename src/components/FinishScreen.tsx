@@ -3,7 +3,7 @@ import { useState } from "react";
 
 interface FinishScreenProps {
     totalUnits: number;
-    onRestart: () => void;
+    onRestart: (mode: "archive" | "clear") => void;
     onReview: () => void;
 }
 
@@ -40,22 +40,29 @@ export const FinishScreen = ({ totalUnits, onRestart, onReview }: FinishScreenPr
                             background: "var(--background-secondary)", 
                             padding: "15px", 
                             borderRadius: "8px",
-                            border: "1px solid var(--text-error)"
+                            border: "1px solid var(--interactive-accent)"
                         }}>
-                            <div style={{ fontSize: "0.85rem", marginBottom: "10px", color: "var(--text-error)" }}>
-                                确定要清除所有记录重新开始吗？
+                            <div style={{ fontSize: "0.85rem", marginBottom: "10px", color: "var(--text-normal)" }}>
+                                重新开启学习：
                             </div>
-                            <div style={{ display: "flex", gap: "8px" }}>
+                            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                                <button 
+                                    className="mod-cta" 
+                                    onClick={() => onRestart("archive")}
+                                    style={{ fontSize: "0.8rem", padding: "8px" }}
+                                >
+                                    📦 归档并重来 (保留记录)
+                                </button>
                                 <button 
                                     className="mod-warning" 
-                                    onClick={onRestart}
-                                    style={{ flex: 1, fontSize: "0.8rem", padding: "6px" }}
+                                    onClick={() => onRestart("clear")}
+                                    style={{ fontSize: "0.8rem", padding: "8px" }}
                                 >
-                                    确定清除
+                                    🗑️ 彻底清空 (不保留)
                                 </button>
                                 <button 
                                     onClick={() => setShowConfirm(false)}
-                                    style={{ flex: 1, fontSize: "0.8rem", padding: "6px" }}
+                                    style={{ fontSize: "0.8rem", padding: "8px", background: "transparent", border: "none" }}
                                 >
                                     取消
                                 </button>

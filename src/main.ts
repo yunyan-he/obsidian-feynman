@@ -4,13 +4,16 @@ import { MarkdownParser } from "./parser/MarkdownParser";
 import { UnitSelector } from "./parser/UnitSelector";
 import { feynmanHighlightField } from "./editor/HighlightExtension";
 import { AttemptRecord } from "./types";
+import { MetadataManager } from "./persistence/MetadataManager";
 
 export interface ProjectState {
     currentStepIndex: number;
     chosenLevel: number | null;
     attempts: AttemptRecord[];
-    unitKeyPoints: Record<string, string[]>; // stepId -> keyPoints[]
+    unitKeyPoints: Record<string, string[]>;
+    archives?: { date: number; attempts: AttemptRecord[] }[];
     lastUpdated: number;
+    clearedSteps?: number;
 }
 
 export interface DeepReadFeynmanSettings {
@@ -85,9 +88,35 @@ export default class DeepReadFeynmanPlugin extends Plugin {
         });
     }
 
-    async saveProjectState(path: string, state: ProjectState) {
-        this.settings.projects[path] = state;
+    async saveProjectState(file: TFile, state: ProjectState) {
+        this.settings.projects[file.path] = state;
         await this.saveSettings();
+    }
+
+    async getProjectState(file: TFile): Promise<ProjectState | null> {
+        // 1. Try loading from data.json
+        let state = this.settings.projects[file.path];
+
+        // 2. Fallback to file metadata (Migration)
+        if (!state) {
+            const fileState = await MetadataManager.load(this.app, file);
+            if (fileState && fileState.chosenLevel !== null) {
+                console.log(`Feynman [Migration]: Found legacy state for ${file.path} in file, migrating to data.json.`);
+                state = fileState as ProjectState;
+                if (state.clearedSteps === undefined) {
+                    state.clearedSteps = state.currentStepIndex || 0;
+                }
+                
+                // Save migrated state to settings
+                this.settings.projects[file.path] = state;
+                await this.saveSettings();
+                
+                // Clean the file
+                await MetadataManager.clean(this.app, file);
+            }
+        }
+
+        return state || null;
     }
 
     async updateSidebarContent() {
