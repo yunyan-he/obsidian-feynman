@@ -301,6 +301,67 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
                         await this.plugin.saveSettings();
                     })
             );
+
+        containerEl.createEl("h3", { text: "Enabled Learning Paths", attr: { style: "margin-top: 2em;" } });
+        containerEl.createEl("p", { 
+            text: "Manage the files and folders that have Feynman Learning explicitly enabled.",
+            cls: "setting-item-description"
+        });
+        
+        if (this.plugin.settings.enabledPaths.length === 0) {
+            containerEl.createEl("p", { 
+                text: "No paths currently enabled. Right-click a file or folder in the file explorer to enable learning.", 
+                cls: "setting-item-description", 
+                attr: { style: "font-style: italic; color: var(--text-faint);" } 
+            });
+        } else {
+            const listEl = containerEl.createEl("div");
+            listEl.style.maxHeight = "250px";
+            listEl.style.overflowY = "auto";
+            listEl.style.border = "1px solid var(--background-modifier-border)";
+            listEl.style.borderRadius = "6px";
+            listEl.style.padding = "10px";
+            listEl.style.marginBottom = "2em";
+            listEl.style.background = "var(--background-secondary)";
+
+            this.plugin.settings.enabledPaths.forEach(path => {
+                const itemEl = listEl.createEl("div", { cls: "setting-item" });
+                itemEl.style.borderBottom = "1px solid var(--background-modifier-border)";
+                itemEl.style.padding = "8px 0";
+                
+                const infoEl = itemEl.createEl("div", { cls: "setting-item-info" });
+                infoEl.createEl("div", { text: path, cls: "setting-item-name", attr: { style: "font-family: var(--font-monospace); font-size: 0.85em;" } });
+                
+                const controlEl = itemEl.createEl("div", { cls: "setting-item-control" });
+                const btn = controlEl.createEl("button", { text: "Remove" });
+                btn.onclick = async () => {
+                    this.plugin.settings.enabledPaths = this.plugin.settings.enabledPaths.filter(p => p !== path);
+                    await this.plugin.saveSettings();
+                    this.plugin.updateSidebarContent();
+                    this.display();
+                };
+            });
+            // Remove border from last item
+            if (listEl.lastElementChild) {
+                (listEl.lastElementChild as HTMLElement).style.borderBottom = "none";
+            }
+            
+            new Setting(containerEl)
+                .setName("Clear All Paths")
+                .setDesc("Remove all files and folders from the enabled list")
+                .addButton((btn) => 
+                    btn
+                        .setButtonText("Clear Paths")
+                        .onClick(async () => {
+                            if (confirm("Are you sure you want to disable learning for all paths?")) {
+                                this.plugin.settings.enabledPaths = [];
+                                await this.plugin.saveSettings();
+                                this.plugin.updateSidebarContent();
+                                this.display();
+                            }
+                        })
+                );
+        }
             
         new Setting(containerEl)
             .setName("Clear History")
