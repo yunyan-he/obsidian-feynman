@@ -90,6 +90,46 @@ export default class DeepReadFeynmanPlugin extends Plugin {
             })
         );
 
+        // Listen for file and folder renames to keep data synced
+        this.registerEvent(
+            this.app.vault.on("rename", async (file, oldPath) => {
+                let changed = false;
+
+                // Update enabledPaths
+                this.settings.enabledPaths = this.settings.enabledPaths.map(p => {
+                    if (p === oldPath) {
+                        changed = true;
+                        return file.path;
+                    }
+                    if (p.startsWith(oldPath + "/")) {
+                        changed = true;
+                        return p.replace(oldPath, file.path);
+                    }
+                    return p;
+                });
+
+                // Update projects keys
+                const projectKeys = Object.keys(this.settings.projects);
+                for (const key of projectKeys) {
+                    if (key === oldPath) {
+                        this.settings.projects[file.path] = this.settings.projects[key];
+                        delete this.settings.projects[key];
+                        changed = true;
+                    } else if (key.startsWith(oldPath + "/")) {
+                        const newKey = key.replace(oldPath, file.path);
+                        this.settings.projects[newKey] = this.settings.projects[key];
+                        delete this.settings.projects[key];
+                        changed = true;
+                    }
+                }
+
+                if (changed) {
+                    await this.saveSettings();
+                    this.updateSidebarContent();
+                }
+            })
+        );
+
         this.addSettingTab(new DeepReadFeynmanSettingTab(this.app, this));
 
         this.addHeaderButtons();
