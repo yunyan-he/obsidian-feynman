@@ -27,8 +27,8 @@ export interface DeepReadFeynmanSettings {
 
 const DEFAULT_SETTINGS: DeepReadFeynmanSettings = {
     apiKey: "",
-    baseUrl: "https://generativelanguage.googleapis.com/v1beta",
-    model: "gemini-2.0-flash",
+    baseUrl: "https://openrouter.ai/api/v1",
+    model: "openai/gpt-oss-120b:free",
     language: "en",
     enabledPaths: [],
     projects: {}
@@ -307,7 +307,7 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
             .setDesc("The base URL for the LLM API")
             .addText((text) =>
                 text
-                    .setPlaceholder("https://generativelanguage.googleapis.com/v1beta")
+                    .setPlaceholder("https://openrouter.ai/api/v1")
                     .setValue(this.plugin.settings.baseUrl)
                     .onChange(async (value) => {
                         this.plugin.settings.baseUrl = value;
@@ -320,7 +320,7 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
             .setDesc("The LLM model to use")
             .addText((text) =>
                 text
-                    .setPlaceholder("gemini-2.0-flash")
+                    .setPlaceholder("openai/gpt-oss-120b:free")
                     .setValue(this.plugin.settings.model)
                     .onChange(async (value) => {
                         this.plugin.settings.model = value;
