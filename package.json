@@ -1,7 +1,7 @@
 {
-  "name": "obsidian-deepread-feynman",
+  "name": "obsidian-feynman",
   "version": "1.0.0",
-  "description": "DeepRead Feynman learning integration for Obsidian.",
+  "description": "Feynman learning method integration for Obsidian.",
   "main": "main.js",
   "scripts": {
     "dev": "node esbuild.config.mjs",
