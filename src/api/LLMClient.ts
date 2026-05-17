@@ -15,7 +15,7 @@ Score the explanation on TWO dimensions (0–10, one decimal):
 Also list 2–4 specific deduction points for gaps, missing concepts, or inaccuracies.
 If the explanation is excellent, deductions may be an empty list.
 
-IMPORTANT: Reply ONLY with raw JSON, absolutely no markdown fences or extra text:
+IMPORTANT: Reply ONLY with raw JSON, absolutely no markdown fences or extra text. Ensure all JSON keys are enclosed in double quotes and avoid trailing commas:
 {
   "key_points": ["<extracted standard knowledge point 1 from reference>", "<point 2>"],
   "comprehensiveness": <number 0-10>,
@@ -101,7 +101,14 @@ export class LLMClient {
             }
 
             const cleanText = rawText.replace(/```(?:json)?|```/g, "").trim();
-            const result = JSON.parse(cleanText);
+            
+            let result;
+            try {
+                result = JSON.parse(cleanText);
+            } catch (e) {
+                console.error("Failed to parse LLM JSON response. Raw text:", rawText);
+                throw new Error(`Invalid JSON format returned by LLM. See console for details. Original error: ${e.message}`);
+            }
 
             const comp = Math.round((parseFloat(result.comprehensiveness) || 0) * 10) / 10;
             const depth = Math.round((parseFloat(result.depth) || 0) * 10) / 10;
