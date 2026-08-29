@@ -51,7 +51,7 @@ The result: a reading experience with checkpoints, accountability, and genuine c
 
 **Manual Installation:**
 1. Download the latest release (`main.js`, `manifest.json`, `styles.css`).
-2. Copy the files into your vault at `.obsidian/plugins/obsidian-feynman/`.
+2. Copy the files into your vault at `.obsidian/plugins/feynman-gate/`.
 3. In Obsidian: **Settings → Community Plugins → Enable** `Feynman Gate`.
 
 ### Configuration

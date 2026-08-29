@@ -14,7 +14,7 @@ if you want to view the source, please visit the github repository of this plugi
 const prod = (process.argv[2] === "production");
 
 // User's Obsidian Vault Plugin Path
-const vaultPath = "/Users/aerin/Documents/PersonalSpace/program_learning/.obsidian/plugins/obsidian-deepread-feynman";
+const vaultPath = "/Users/aerin/Documents/PersonalSpace/program_learning/.obsidian/plugins/feynman-gate";
 
 const syncPlugin = {
 	name: 'sync-plugin',

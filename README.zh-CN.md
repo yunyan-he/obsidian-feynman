@@ -51,7 +51,7 @@ Feynman Gate 在你的 Markdown 笔记旁工作，将阅读变成一个结构化
 
 **手动安装：**
 1. 下载最新版本文件（`main.js`、`manifest.json`、`styles.css`）。
-2. 将文件复制到你的 Vault 路径：`.obsidian/plugins/obsidian-feynman/`。
+2. 将文件复制到你的 Vault 路径：`.obsidian/plugins/feynman-gate/`。
 3. 在 Obsidian 中：**设置 → 第三方插件 → 启用** `Feynman Gate`。
 
 ### 配置
