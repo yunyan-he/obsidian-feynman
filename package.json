@@ -14,7 +14,7 @@
     "feynman",
     "learning"
   ],
-  "author": "Antigravity",
+  "author": "Yunyan He",
   "license": "MIT",
   "devDependencies": {
     "@types/node": "^16.11.21",

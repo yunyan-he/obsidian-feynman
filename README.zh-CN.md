@@ -1,4 +1,4 @@
-# Obsidian Feynman
+# Feynman Gate
 
 > 🇺 [English](./README.md)
 
@@ -16,7 +16,7 @@ AI 生成的深度研究报告、学术文章、长篇 Markdown 文件随处可�
 
 ## 这个插件做什么
 
-Obsidian Feynman 在你的 Markdown 笔记旁工作，将阅读变成一个结构化的、有关卡反馈的学习过程：
+Feynman Gate 在你的 Markdown 笔记旁工作，将阅读变成一个结构化的、输出优先的学习过程：
 
 1. **解析文档**：将文档按标题层级自动切分为独立的学习单元。
 2. **逐步引导**：一次专注一个章节，配合可视化进度条。
@@ -52,16 +52,19 @@ Obsidian Feynman 在你的 Markdown 笔记旁工作，将阅读变成一个结�
 **手动安装：**
 1. 下载最新版本文件（`main.js`、`manifest.json`、`styles.css`）。
 2. 将文件复制到你的 Vault 路径：`.obsidian/plugins/obsidian-feynman/`。
-3. 在 Obsidian 中：**设置 → 第三方插件 → 启用** `Obsidian Feynman`。
+3. 在 Obsidian 中：**设置 → 第三方插件 → 启用** `Feynman Gate`。
 
 ### 配置
 
-进入 **设置 → Obsidian Feynman** 后填写：
+进入 **设置 → Feynman Gate** 后填写：
 
-- **API Key** — 你的 OpenRouter API 密钥（免费获取：[openrouter.ai](https://openrouter.ai)）
-- **Base URL** — 默认值 `https://openrouter.ai/api/v1`
-- **Model** — 任意 OpenRouter 兼容模型（默认：`openai/gpt-oss-120b:free`）
+- **Provider / 服务商** — OpenAI、DeepSeek、通义千问、OpenRouter、Moonshot、智谱、Ollama 或自定义
+- **API Key** — 你自己的服务商 API Key；插件不提供或代付 API
+- **Base URL** — 服务商预设地址，也可以改成任意 OpenAI-compatible 接口
+- **Model** — 服务商提供的模型名称
 - **语言** — 中文 或 English
+
+本插件采用 BYOK（自带 API Key）模式。请求会从 Obsidian 直接发送到你配置的服务商；Key 仅保存在本地插件数据中，作者不提供 API 代理或免费额度。
 
 ### 使用流程
 

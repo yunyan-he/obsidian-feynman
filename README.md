@@ -1,4 +1,4 @@
-# Obsidian Feynman
+# Feynman Gate
 
 > 🇨 [中文文档](./README.zh-CN.md)
 
@@ -16,7 +16,7 @@ The missing ingredient is **active recall with feedback**. Without being forced 
 
 ## What This Plugin Does
 
-Obsidian Feynman sits alongside your markdown notes and turns reading into a structured, gamified process:
+Feynman Gate sits alongside your markdown notes and turns reading into a structured, output-first process:
 
 1. **Parses your document** into logical learning units (by heading level).
 2. **Guides you step-by-step** — one section at a time, with a visible progress bar.
@@ -52,16 +52,19 @@ The result: a reading experience with checkpoints, accountability, and genuine c
 **Manual Installation:**
 1. Download the latest release (`main.js`, `manifest.json`, `styles.css`).
 2. Copy the files into your vault at `.obsidian/plugins/obsidian-feynman/`.
-3. In Obsidian: **Settings → Community Plugins → Enable** `Obsidian Feynman`.
+3. In Obsidian: **Settings → Community Plugins → Enable** `Feynman Gate`.
 
 ### Configuration
 
-Go to **Settings → Obsidian Feynman** and set:
+Go to **Settings → Feynman Gate** and set:
 
-- **API Key** — Your OpenRouter API key (get one free at [openrouter.ai](https://openrouter.ai))
-- **Base URL** — Defaults to `https://openrouter.ai/api/v1`
-- **Model** — Any OpenRouter-compatible model (default: `openai/gpt-oss-120b:free`)
+- **Provider** — OpenAI, DeepSeek, Qwen, OpenRouter, Moonshot, GLM, Ollama, or custom
+- **API Key** — Your own provider API key; the plugin does not provide or pay for API access
+- **Base URL** — Filled by the provider preset and editable for any OpenAI-compatible endpoint
+- **Model** — The model name from your provider
 - **Language** — English or 简体中文
+
+The plugin uses BYOK (bring your own key). Requests go directly from Obsidian to your configured provider, and the key is stored locally in Obsidian plugin data.
 
 ### Usage
 

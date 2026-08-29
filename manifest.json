@@ -1,10 +1,10 @@
 {
   "id": "obsidian-feynman",
-  "name": "Obsidian Feynman",
+  "name": "Feynman Gate",
   "version": "1.0.0",
   "minAppVersion": "0.15.0",
-  "description": "Integrate the Feynman learning method into Obsidian.",
-  "author": "Antigravity",
-  "authorUrl": "https://github.com/antigravity",
+  "description": "Turn long Markdown reading into output-first learning challenges with AI feedback.",
+  "author": "Yunyan He",
+  "authorUrl": "https://github.com/yunyan-he",
   "isDesktopOnly": false
 }

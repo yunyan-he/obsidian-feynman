@@ -5,6 +5,7 @@ import { UnitSelector } from "./parser/UnitSelector";
 import { feynmanHighlightField } from "./editor/HighlightExtension";
 import { AttemptRecord } from "./types";
 import { MetadataManager } from "./persistence/MetadataManager";
+import { PROVIDER_PRESETS } from "./api/LLMClient";
 
 export interface ProjectState {
     currentStepIndex: number;
@@ -17,6 +18,7 @@ export interface ProjectState {
 }
 
 export interface DeepReadFeynmanSettings {
+    provider: string;
     apiKey: string;
     baseUrl: string;
     model: string;
@@ -26,6 +28,7 @@ export interface DeepReadFeynmanSettings {
 }
 
 const DEFAULT_SETTINGS: DeepReadFeynmanSettings = {
+    provider: "openrouter",
     apiKey: "",
     baseUrl: "https://openrouter.ai/api/v1",
     model: "openai/gpt-oss-120b:free",
@@ -50,7 +53,7 @@ export default class DeepReadFeynmanPlugin extends Plugin {
         );
 
         // Add ribbon icon (left sidebar)
-        this.addRibbonIcon("brain", "DeepRead Feynman", () => {
+        this.addRibbonIcon("brain", "Feynman Gate", () => {
             this.activateView();
         });
 
@@ -138,6 +141,7 @@ export default class DeepReadFeynmanPlugin extends Plugin {
 
     async loadSettings() {
         this.settings = Object.assign({}, DEFAULT_SETTINGS, await this.loadData());
+        if (!this.settings.provider) this.settings.provider = "custom";
         if (!this.settings.projects) this.settings.projects = {};
     }
 
@@ -287,11 +291,34 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
         const { containerEl } = this;
         containerEl.empty();
 
-        containerEl.createEl("h2", { text: "DeepRead Feynman Settings" });
+        containerEl.createEl("h2", { text: "Feynman Gate Settings" });
+
+        containerEl.createEl("p", {
+            text: "插件不提供或代付 AI API。请选择服务商并填写你自己的 API Key；请求会直接发送到你选择的服务商。API Key 仅保存在本地。",
+            cls: "setting-item-description"
+        });
+
+        new Setting(containerEl)
+            .setName("Provider / 服务商")
+            .setDesc("常用服务商预设；也可以选择自定义 OpenAI-compatible 接口")
+            .addDropdown((dropdown) => {
+                Object.entries(PROVIDER_PRESETS).forEach(([id, preset]) => dropdown.addOption(id, preset.name));
+                dropdown.setValue(this.plugin.settings.provider || "custom");
+                dropdown.onChange(async (value) => {
+                    this.plugin.settings.provider = value;
+                    const preset = PROVIDER_PRESETS[value];
+                    if (preset && value !== "custom") {
+                        this.plugin.settings.baseUrl = preset.baseUrl;
+                        this.plugin.settings.model = preset.model;
+                    }
+                    await this.plugin.saveSettings();
+                    this.display();
+                });
+            });
 
         new Setting(containerEl)
             .setName("API Key")
-            .setDesc("Enter your LLM API Key (Gemini or OpenRouter)")
+            .setDesc("用户自己的 API Key；插件作者不会读取或代管")
             .addText((text) =>
                 text
                     .setPlaceholder("sk-...")
@@ -304,7 +331,7 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
 
         new Setting(containerEl)
             .setName("Base URL")
-            .setDesc("The base URL for the LLM API")
+            .setDesc("兼容 OpenAI Chat Completions 的接口地址，可自定义")
             .addText((text) =>
                 text
                     .setPlaceholder("https://openrouter.ai/api/v1")
@@ -317,7 +344,7 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
 
         new Setting(containerEl)
             .setName("Model")
-            .setDesc("The LLM model to use")
+            .setDesc("模型名称；请以服务商文档为准")
             .addText((text) =>
                 text
                     .setPlaceholder("openai/gpt-oss-120b:free")
@@ -420,5 +447,3 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
             );
     }
 }
-
-

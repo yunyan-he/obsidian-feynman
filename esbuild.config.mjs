@@ -59,5 +59,5 @@ esbuild.build({
 	sourcemap: prod ? false : "inline",
 	treeShaking: true,
 	outfile: "main.js",
-	plugins: [syncPlugin],
+	plugins: prod ? [] : [syncPlugin],
 }).catch(() => process.exit(1));

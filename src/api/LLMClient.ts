@@ -2,10 +2,22 @@ import { requestUrl, RequestUrlParam } from "obsidian";
 import { EvalResult } from "../types";
 
 export interface LLMSettings {
+    provider?: string;
     apiKey: string;
     baseUrl: string;
     model: string;
 }
+
+export const PROVIDER_PRESETS: Record<string, { name: string; baseUrl: string; model: string }> = {
+    openrouter: { name: "OpenRouter", baseUrl: "https://openrouter.ai/api/v1", model: "openai/gpt-oss-120b:free" },
+    openai: { name: "OpenAI", baseUrl: "https://api.openai.com/v1", model: "gpt-4o-mini" },
+    deepseek: { name: "DeepSeek", baseUrl: "https://api.deepseek.com/v1", model: "deepseek-chat" },
+    qwen: { name: "通义千问 / Qwen", baseUrl: "https://dashscope.aliyuncs.com/compatible-mode/v1", model: "qwen-plus" },
+    moonshot: { name: "Moonshot / Kimi", baseUrl: "https://api.moonshot.cn/v1", model: "moonshot-v1-8k" },
+    zhipu: { name: "智谱 / GLM", baseUrl: "https://open.bigmodel.cn/api/paas/v4", model: "glm-4-flash" },
+    ollama: { name: "Ollama (本地)", baseUrl: "http://localhost:11434/v1", model: "llama3.2" },
+    custom: { name: "自定义 OpenAI-compatible", baseUrl: "", model: "" }
+};
 
 const SCORING_INSTRUCTIONS = `
 Score the explanation on TWO dimensions (0–10, one decimal):
@@ -105,9 +117,10 @@ export class LLMClient {
             let result;
             try {
                 result = JSON.parse(cleanText);
-            } catch (e) {
+            } catch (e: unknown) {
                 console.error("Failed to parse LLM JSON response. Raw text:", rawText);
-                throw new Error(`Invalid JSON format returned by LLM. See console for details. Original error: ${e.message}`);
+                const parseMessage = e instanceof Error ? e.message : String(e);
+                throw new Error(`Invalid JSON format returned by LLM. See console for details. Original error: ${parseMessage}`);
             }
 
             const comp = Math.round((parseFloat(result.comprehensiveness) || 0) * 10) / 10;
