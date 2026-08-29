@@ -1,7 +1,7 @@
 {
   "id": "feynman-gate",
   "name": "Feynman Gate",
-  "version": "1.0.1",
+  "version": "1.0.0",
   "minAppVersion": "0.15.0",
   "description": "Turn long Markdown reading into output-first learning challenges with AI feedback.",
   "author": "Yunyan He",
