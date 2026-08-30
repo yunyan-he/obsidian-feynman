@@ -238,9 +238,7 @@ export default class DeepReadFeynmanPlugin extends Plugin {
                         cls: "view-action feynman-action-button",
                         attr: { "aria-label": "Open Feynman Learning" }
                     });
-                    btn.style.marginLeft = "10px";
-                    btn.style.display = "inline-flex";
-                    btn.style.verticalAlign = "middle";
+                    btn.addClass("feynman-action-button-spacing");
                     
                     btn.innerHTML = `<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-brain"><path d="M9.5 2a2.5 2.5 0 0 1 2.5 2.5V10H6.5a2.5 2.5 0 0 1 0-5H7"></path><path d="M14.5 2a2.5 2.5 0 0 0-2.5 2.5V10h5.5a2.5 2.5 0 0 0 0-5H17"></path><path d="M4.403 8.8a2.5 2.5 0 1 0 1.577 4.634"></path><path d="M19.597 8.8a2.5 2.5 0 1 1-1.577 4.634"></path><path d="M4.56 15.5a2.5 2.5 0 1 0 3.94 2.96"></path><path d="M19.44 15.5a2.5 2.5 0 1 1-3.94 2.96"></path><path d="M12 10v4"></path><path d="M12 18v2"></path><path d="M10 14h4"></path></svg>`;
                     btn.onClickEvent((e) => {
@@ -291,7 +289,7 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
         const { containerEl } = this;
         containerEl.empty();
 
-        containerEl.createEl("h2", { text: "Feynman Gate Settings" });
+        new Setting(containerEl).setName("Feynman Gate Settings").setHeading();
 
         containerEl.createEl("p", {
             text: "插件不提供或代付 AI API。请选择服务商并填写你自己的 API Key；请求会直接发送到你选择的服务商。API Key 仅保存在本地。",
@@ -369,7 +367,7 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
                     })
             );
 
-        containerEl.createEl("h3", { text: "Enabled Learning Paths", attr: { style: "margin-top: 2em;" } });
+        new Setting(containerEl).setName("Enabled Learning Paths").setHeading();
         containerEl.createEl("p", { 
             text: "Manage the files and folders that have Feynman Learning explicitly enabled.",
             cls: "setting-item-description"
@@ -378,26 +376,18 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
         if (this.plugin.settings.enabledPaths.length === 0) {
             containerEl.createEl("p", { 
                 text: "No paths currently enabled. Right-click a file or folder in the file explorer to enable learning.", 
-                cls: "setting-item-description", 
-                attr: { style: "font-style: italic; color: var(--text-faint);" } 
+                cls: "setting-item-description feynman-empty-paths"
             });
         } else {
             const listEl = containerEl.createEl("div");
-            listEl.style.maxHeight = "250px";
-            listEl.style.overflowY = "auto";
-            listEl.style.border = "1px solid var(--background-modifier-border)";
-            listEl.style.borderRadius = "6px";
-            listEl.style.padding = "10px";
-            listEl.style.marginBottom = "2em";
-            listEl.style.background = "var(--background-secondary)";
+            listEl.addClass("feynman-enabled-paths-list");
 
             this.plugin.settings.enabledPaths.forEach(path => {
                 const itemEl = listEl.createEl("div", { cls: "setting-item" });
-                itemEl.style.borderBottom = "1px solid var(--background-modifier-border)";
-                itemEl.style.padding = "8px 0";
+                itemEl.addClass("feynman-enabled-path-item");
                 
                 const infoEl = itemEl.createEl("div", { cls: "setting-item-info" });
-                infoEl.createEl("div", { text: path, cls: "setting-item-name", attr: { style: "font-family: var(--font-monospace); font-size: 0.85em;" } });
+                infoEl.createEl("div", { text: path, cls: "setting-item-name feynman-path-name" });
                 
                 const controlEl = itemEl.createEl("div", { cls: "setting-item-control" });
                 const btn = controlEl.createEl("button", { text: "Remove" });
@@ -409,9 +399,7 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
                 };
             });
             // Remove border from last item
-            if (listEl.lastElementChild) {
-                (listEl.lastElementChild as HTMLElement).style.borderBottom = "none";
-            }
+            // List item borders are handled by CSS.
             
             new Setting(containerEl)
                 .setName("Clear All Paths")

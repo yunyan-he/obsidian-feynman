@@ -173,3 +173,38 @@
 .feynman-active-unit {
     border-left: 4px solid #28a745 !important;
 }
+
+.feynman-action-button-spacing {
+    margin-left: 10px;
+    display: inline-flex;
+    vertical-align: middle;
+}
+
+.feynman-empty-paths {
+    font-style: italic;
+    color: var(--text-faint);
+}
+
+.feynman-enabled-paths-list {
+    max-height: 250px;
+    overflow-y: auto;
+    border: 1px solid var(--background-modifier-border);
+    border-radius: 6px;
+    padding: 10px;
+    margin-bottom: 2em;
+    background: var(--background-secondary);
+}
+
+.feynman-enabled-path-item {
+    border-bottom: 1px solid var(--background-modifier-border);
+    padding: 8px 0;
+}
+
+.feynman-enabled-path-item:last-child {
+    border-bottom: none;
+}
+
+.feynman-path-name {
+    font-family: var(--font-monospace);
+    font-size: 0.85em;
+}
