@@ -15,6 +15,7 @@ export interface ProjectState {
     archives?: { date: number; attempts: AttemptRecord[] }[];
     lastUpdated: number;
     clearedSteps?: number;
+    evaluationMode?: "strict" | "gentle";
 }
 
 export interface DeepReadFeynmanSettings {
@@ -289,7 +290,7 @@ class DeepReadFeynmanSettingTab extends PluginSettingTab {
         const { containerEl } = this;
         containerEl.empty();
 
-        new Setting(containerEl).setName("Feynman Gate Settings").setHeading();
+        new Setting(containerEl).setName("AI Provider").setHeading();
 
         containerEl.createEl("p", {
             text: "插件不提供或代付 AI API。请选择服务商并填写你自己的 API Key；请求会直接发送到你选择的服务商。API Key 仅保存在本地。",

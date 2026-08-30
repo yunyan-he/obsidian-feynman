@@ -1,5 +1,5 @@
 import { requestUrl, RequestUrlParam } from "obsidian";
-import { EvalResult } from "../types";
+import { EvalResult, EvaluationMode } from "../types";
 
 export interface LLMSettings {
     provider?: string;
@@ -19,10 +19,14 @@ export const PROVIDER_PRESETS: Record<string, { name: string; baseUrl: string; m
     custom: { name: "自定义 OpenAI-compatible", baseUrl: "", model: "" }
 };
 
-const SCORING_INSTRUCTIONS = `
-Score the explanation on TWO dimensions (0–10, one decimal):
-- comprehensiveness: Does it cover ALL key aspects, sub-concepts, and necessary context?
-- depth: Does it show genuine understanding — not just surface recall, but cause-effect, conditions, implications?
+const SCORING_INSTRUCTIONS = (mode: EvaluationMode) => `
+Score the explanation on TWO dimensions (0–10, one decimal). First identify the MAIN LINE: the central thesis and the major points the author develops. Do not require every example, minor detail, wording, or side note.
+- comprehensiveness: Does it cover the main line and briefly address every major point? Examples and secondary details are optional unless they are necessary to understand the main line.
+- depth: Does it show genuine understanding of the main line — especially cause-effect, conditions, and implications where the reference makes them important?
+
+Evaluation mode: ${mode === "strict" ? "STRICT" : "GENTLE"}.
+${mode === "strict" ? "In strict mode, every major point must be mentioned at least briefly, but do not demand exhaustive details." : "In gentle mode, prioritize the central thesis and the most important major points; do not penalize omitted examples or minor details."}
+Use a clear pass boundary: if a major point is missing or the explanation is materially incomplete, set passed-quality scores below 7.5; otherwise score 7.5 or higher, preferably 8.0+ when the understanding is solid.
 
 Also list 2–4 specific deduction points for gaps, missing concepts, or inaccuracies.
 If the explanation is excellent, deductions may be an empty list.
@@ -37,7 +41,7 @@ IMPORTANT: Reply ONLY with raw JSON, absolutely no markdown fences or extra text
 }`;
 
 export class LLMClient {
-    static THRESHOLD = 6.0;
+    static THRESHOLD = 7.5;
 
     static async evaluate(
         settings: LLMSettings,
@@ -45,13 +49,14 @@ export class LLMClient {
         content: string,
         answer: string,
         isReview: boolean = false,
-        keyPoints?: string[]
+        keyPoints?: string[],
+        mode: EvaluationMode = "gentle"
     ): Promise<EvalResult> {
         if (!settings.apiKey) {
             throw new Error("API Key is not configured. Please check plugin settings.");
         }
 
-        const { system, user } = this.buildMessages(title, content, answer, isReview, keyPoints);
+        const { system, user } = this.buildMessages(title, content, answer, isReview, keyPoints, mode);
         const isGoogleNative = settings.baseUrl.includes("googleapis.com") && !settings.baseUrl.includes("openai");
 
         // ... existing request logic ...
@@ -142,7 +147,7 @@ export class LLMClient {
         }
     }
 
-    private static buildMessages(title: string, content: string, answer: string, isReview: boolean, keyPoints?: string[]) {
+    private static buildMessages(title: string, content: string, answer: string, isReview: boolean, keyPoints?: string[], mode: EvaluationMode = "gentle") {
         let system: string;
         let user: string;
 
@@ -150,7 +155,7 @@ export class LLMClient {
             system = "You are a strict Feynman technique evaluator for a synthesis review. " +
                      "The user is summarizing a chapter based on key knowledge points from sub-sections. " +
                      "Assess whether they effectively synthesize these points and capture the big picture.\n" +
-                     SCORING_INSTRUCTIONS;
+                     SCORING_INSTRUCTIONS(mode);
             
             const context = keyPoints && keyPoints.length > 0 
                 ? `Key Knowledge Points for review:\n- ${keyPoints.join("\n- ")}`
@@ -161,7 +166,7 @@ export class LLMClient {
             system = "You are a strict Feynman technique evaluator. " +
                      "Compare the user's explanation against the reference content. " +
                      "Assess accuracy, completeness, and depth. Focus on whether the user explained the key concepts accurately.\n" +
-                     SCORING_INSTRUCTIONS;
+                     SCORING_INSTRUCTIONS(mode);
             
             const snippet = content ? content.slice(0, 2000) : "(no reference content provided)";
             user = `Section: "${title}"\nReference content:\n${snippet}\n\nUser explanation: "${answer}"`;

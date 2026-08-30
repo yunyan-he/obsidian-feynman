@@ -8,6 +8,8 @@ export interface EvalResult {
   threshold: number;
 }
 
+export type EvaluationMode = "strict" | "gentle";
+
 export interface AttemptRecord {
   id: string;
   stepId: string;

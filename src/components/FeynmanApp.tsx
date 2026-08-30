@@ -5,7 +5,7 @@ import { AttemptHistory } from "./AttemptHistory";
 import { LevelPicker } from "./LevelPicker";
 import { StepNavigator } from "./StepNavigator";
 import { FinishScreen } from "./FinishScreen";
-import { EvalResult, AttemptRecord, Step } from "../types";
+import { EvalResult, AttemptRecord, Step, EvaluationMode } from "../types";
 import { HeadingNode } from "../parser/MarkdownParser";
 import { Heading, UnitSelector } from "../parser/UnitSelector";
 import { LLMClient, LLMSettings } from "../api/LLMClient";
@@ -63,6 +63,7 @@ export const FeynmanAppContent = ({ fileName, steps: initialSteps, tree, heading
   const [currentStepIndex, setCurrentStepIndex] = useState(initialState?.currentStepIndex || 0);
   const [clearedSteps, setClearedSteps] = useState(initialState?.clearedSteps || 0);
   const [isFinished, setIsFinished] = useState(false);
+  const [evaluationMode, setEvaluationMode] = useState<EvaluationMode>(initialState?.evaluationMode || "gentle");
 
   const isInitialMount = React.useRef(true);
 
@@ -91,13 +92,14 @@ export const FeynmanAppContent = ({ fileName, steps: initialSteps, tree, heading
                 clearedSteps,
                 unitKeyPoints,
                 archives,
+                evaluationMode,
                 lastUpdated: Date.now()
             });
         }
     }, 500); // Debounce saves
 
     return () => clearTimeout(timer);
-  }, [attempts, chosenLevel, currentStepIndex, clearedSteps, unitKeyPoints, archives]); // Added archives
+  }, [attempts, chosenLevel, currentStepIndex, clearedSteps, unitKeyPoints, archives, evaluationMode]);
 
   useEffect(() => {
     if (!isFinished && steps.length > 0 && onStepChange) {
@@ -188,7 +190,8 @@ export const FeynmanAppContent = ({ fileName, steps: initialSteps, tree, heading
             currentStep.content || "",
             answer,
             currentStep.type === "review",
-            aggregatedKeyPoints.length > 0 ? aggregatedKeyPoints : undefined
+            aggregatedKeyPoints.length > 0 ? aggregatedKeyPoints : undefined,
+            evaluationMode
         );
 
         const newAttempt: AttemptRecord = {
@@ -341,7 +344,10 @@ export const FeynmanAppContent = ({ fileName, steps: initialSteps, tree, heading
         <FeynmanInput 
             key={steps[currentStepIndex]?.id || currentStepIndex}
             onSubmit={handleSubmit} 
-            onSkip={(steps[currentStepIndex]?.type === "intro" && (steps[currentStepIndex]?.content?.length || 0) < 200) ? handleSkip : undefined}
+            onSkip={handleSkip}
+            mode={evaluationMode}
+            onModeChange={setEvaluationMode}
+            failedAttempts={attempts.filter(a => a.stepId === steps[currentStepIndex]?.id && !a.result.passed).length}
             loading={loading} 
             placeholder={
                 steps[currentStepIndex]?.type === "intro" ? t("input.placeholder.intro") :
@@ -390,4 +396,3 @@ export const FeynmanApp = (props: FeynmanAppProps) => {
         </I18nProvider>
     );
 };
-

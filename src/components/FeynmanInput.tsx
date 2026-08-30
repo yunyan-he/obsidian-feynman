@@ -1,6 +1,6 @@
 import * as React from "react";
 import { useState, useRef, useEffect } from "react";
-import { EvalResult } from "../types";
+import { EvalResult, EvaluationMode } from "../types";
 import { useTranslation } from "../i18n";
 
 interface ScoreCardProps {
@@ -35,9 +35,12 @@ interface FeynmanInputProps {
     onSkip?: () => void;
     loading: boolean;
     placeholder?: string;
+    mode: EvaluationMode;
+    onModeChange: (mode: EvaluationMode) => void;
+    failedAttempts: number;
 }
 
-export const FeynmanInput = ({ onSubmit, onSkip, loading, placeholder }: FeynmanInputProps) => {
+export const FeynmanInput = ({ onSubmit, onSkip, loading, placeholder, mode, onModeChange, failedAttempts }: FeynmanInputProps) => {
     const { t } = useTranslation();
     const [val, setVal] = useState("");
     const [result, setResult] = useState<EvalResult | null>(null);
@@ -63,9 +66,18 @@ export const FeynmanInput = ({ onSubmit, onSkip, loading, placeholder }: Feynman
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSubmit();
                 }}
             />
+            <div style={{ display: "flex", alignItems: "center", gap: "6px", marginTop: "10px", fontSize: "0.8rem" }}>
+                <span style={{ color: "var(--text-muted)" }}>{t("input.mode")}</span>
+                {(["gentle", "strict"] as const).map(option => (
+                    <button key={option} onClick={() => onModeChange(option)} disabled={loading} aria-pressed={mode === option}
+                        style={{ padding: "4px 9px", borderRadius: "5px", border: "1px solid var(--background-modifier-border)", background: mode === option ? "var(--interactive-accent)" : "transparent", color: mode === option ? "var(--text-on-accent)" : "var(--text-muted)" }}>
+                        {t(`input.mode.${option}` as any)}
+                    </button>
+                ))}
+            </div>
             
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "12px", gap: "10px" }}>
-                {onSkip && (
+                {onSkip && failedAttempts >= 2 && (
                     <button
                         onClick={onSkip}
                         disabled={loading}
@@ -78,7 +90,7 @@ export const FeynmanInput = ({ onSubmit, onSkip, loading, placeholder }: Feynman
                             border: "1px solid var(--background-modifier-border)"
                         }}
                     >
-                        {t("input.skip")}
+                        {t("input.understood")}
                     </button>
                 )}
                 <button
