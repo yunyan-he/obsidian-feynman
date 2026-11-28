@@ -20,24 +20,16 @@
 - [ ] Release 附件包含 `main.js`、`manifest.json`、`styles.css`
 - [ ] GitHub 仓库根目录包含 `README.md`、`README.zh-CN.md`、`LICENSE`、`manifest.json`
 
-## 提交 Community Plugins
+## 提交 Community Directory
 
-1. 先发布第一个公开 GitHub Release。
-2. Fork `obsidianmd/obsidian-releases`。
-3. 在 `community-plugins.json` 添加：
+1. 登录 [community.obsidian.md](https://community.obsidian.md)。
+2. 使用 Obsidian 账号登录，并在个人资料中连接 GitHub 账号。
+3. 进入 `Plugins` → `New plugin`。
+4. 填入仓库地址：`https://github.com/yunyan-he/obsidian-feynman`。
+5. 选择自己作为 Owner，同意开发者政策并提交。
+6. 在管理页面查看自动扫描结果；如有错误，修复仓库后发布递增版本的新 Release。
 
-```json
-{
-  "id": "obsidian-feynman",
-  "name": "Feynman Gate",
-  "author": "Yunyan He",
-  "description": "Turn long Markdown reading into output-first learning challenges with AI feedback.",
-  "repo": "yunyan-he/obsidian-feynman"
-}
-```
-
-4. 按官方 PR 模板确认测试版本、Release 文件、许可证、隐私和第三方代码归属。
-5. 等待自动校验与人工审核；审核期间优先修复校验反馈，不频繁改变 plugin ID。
+当前官方流程不需要 Fork `obsidianmd/obsidian-releases`，也不需要提交 GitHub Pull Request。
 
 ## 用户更新方式
 
