@@ -29,3 +29,6 @@ yarn-error.log*
 
 old_files
 
+# Private application and interview materials
+interview/
+
