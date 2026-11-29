@@ -94,6 +94,18 @@ The plugin uses BYOK (bring your own key). Requests go directly from Obsidian to
 
 ---
 
+## Development Verification
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+The core test covers markdown hierarchy construction and the learning-unit/review sequence. The production build also runs the TypeScript type check.
+
+---
+
 ## License
 
 MIT

@@ -94,6 +94,18 @@ Feynman Gate 在你的 Markdown 笔记旁工作，将阅读变成一个结构化
 
 ---
 
+## 开发验证
+
+```bash
+npm install
+npm test
+npm run build
+```
+
+核心测试覆盖 Markdown 层级树以及学习单元和复习步骤的生成；生产构建同时执行 TypeScript 类型检查。
+
+---
+
 ## 开源协议
 
 MIT
